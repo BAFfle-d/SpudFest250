@@ -1,0 +1,6 @@
+{
+  "name": "Robotater Town Arcade: Rootus. Potatus. Robotum.",
+  "description": "A kid-friendly coloring-book-meets-full-color web arcade featuring 8 Mario-Party-style mini-games in Robotater Town.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

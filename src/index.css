@@ -1,0 +1,81 @@
+@import "tailwindcss";
+
+@layer base {
+  :root {
+    --ink: #111827;
+    --paper: #ffffff;
+    --paper-tint: #f8fafc;
+  }
+
+  body {
+    font-family: 'Nunito', system-ui, -apple-system, sans-serif;
+    background-color: #ffffff;
+    color: #111827;
+    margin: 0;
+    padding: 0;
+    overflow-x: hidden;
+    -webkit-tap-highlight-color: transparent;
+  }
+
+  h1, h2, h3, h4, .font-display {
+    font-family: 'Fredoka', system-ui, -apple-system, sans-serif;
+  }
+}
+
+/* Signature Hybrid Coloring-Book UI Styling */
+.ink-border {
+  border: 3.5px solid #111827;
+}
+
+.ink-border-sm {
+  border: 3px solid #111827;
+}
+
+.ink-shadow {
+  box-shadow: 0 5px 0 #111827;
+}
+
+.ink-shadow-sm {
+  box-shadow: 0 3px 0 #111827;
+}
+
+.ink-btn {
+  border: 3.5px solid #111827;
+  box-shadow: 0 4px 0 #111827;
+  transition: transform 0.12s cubic-bezier(0.16, 1, 0.3, 1), box-shadow 0.12s cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+.ink-btn:hover:not(:disabled) {
+  transform: translateY(-2px);
+  box-shadow: 0 6px 0 #111827;
+}
+
+.ink-btn:active:not(:disabled) {
+  transform: translateY(3px);
+  box-shadow: 0 1px 0 #111827;
+}
+
+/* Subtle coloring book paper dot / crosshatch pattern for B&W background regions */
+.coloring-paper-bg {
+  background-color: #ffffff;
+  background-image: radial-gradient(#cbd5e1 1.2px, transparent 1.2px);
+  background-size: 22px 22px;
+}
+
+@keyframes popIn {
+  from {
+    opacity: 0;
+    transform: scale(0.95);
+  }
+  to {
+    opacity: 1;
+    transform: scale(1);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after {
+    animation-duration: 0.01ms !important;
+    transition-duration: 0.01ms !important;
+  }
+}
