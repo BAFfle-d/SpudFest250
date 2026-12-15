@@ -235,12 +235,14 @@ export const GameShell: React.FC<GameShellProps> = ({
                   </p>
                 </div>
 
-                <div className="inline-flex items-center gap-2 bg-yellow-200 ink-border-sm rounded-2xl px-5 py-2.5">
-                  <SpudTokenIcon className="w-7 h-7" />
-                  <span className="font-display font-bold text-2xl text-gray-900 tabular-nums">
-                    +{victoryData.tokensEarned} Spud Tokens!
-                  </span>
-                </div>
+                {victoryData.tokensEarned > 0 && (
+                  <div className="inline-flex items-center gap-2 bg-yellow-200 ink-border-sm rounded-2xl px-5 py-2.5">
+                    <SpudTokenIcon className="w-7 h-7" />
+                    <span className="font-display font-bold text-2xl text-gray-900 tabular-nums">
+                      +{victoryData.tokensEarned} Spud Tokens!
+                    </span>
+                  </div>
+                )}
 
                 <div className="flex flex-col sm:flex-row items-center gap-2.5 pt-1">
                   {passed && level < MAX_GAME_LEVEL && onNextLevel && (

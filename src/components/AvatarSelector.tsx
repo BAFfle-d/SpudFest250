@@ -2,6 +2,7 @@ import React, { useState } from 'react';
 import { Check, Lock, Play, Sparkles, Star, Trophy, X } from 'lucide-react';
 import { AVATARS, AVATAR_TRACKS, getAvatarById } from '../data/arcadeData';
 import {
+  canUnlockAvatar,
   getMasteredGamesCount,
   getNextTierAvatar,
   getPassedGamesCount,
@@ -53,7 +54,7 @@ export const AvatarSelector: React.FC<AvatarSelectorProps> = ({
                 Pick Your Robotater!
               </h1>
               <p className="text-sm sm:text-base font-bold text-gray-700 mt-1 max-w-xl">
-                Pick a family to play! Beat every game with a pal to unlock the next pal in that family. Each pal keeps their own stars.
+                Pick a family to play! Win games to save Spud Tokens, then spend them to get the next pal in that family. Harder levels pay more.
               </p>
             </div>
           </div>
@@ -172,10 +173,22 @@ export const AvatarSelector: React.FC<AvatarSelectorProps> = ({
                     const nextPal = getNextTierAvatar(defaultInTrack.id);
                     if (!nextPal || progress.unlockedAvatars.includes(nextPal.id)) return null;
                     const st = getTierUnlockStatus(progress, nextPal.id);
+                    if (canUnlockAvatar(progress, nextPal.id)) {
+                      return (
+                        <button
+                          type="button"
+                          onClick={() => onUnlockAvatar(nextPal.id)}
+                          className="w-full ink-btn bg-yellow-300 hover:bg-yellow-400 rounded-xl px-3 py-1.5 font-display font-bold text-sm text-gray-900 cursor-pointer inline-flex items-center justify-center gap-1.5"
+                        >
+                          <SpudTokenIcon className="w-4 h-4" />
+                          Get {nextPal.shortName} for {st.price} Tokens!
+                        </button>
+                      );
+                    }
                     return (
                       <span className="w-full text-xs font-extrabold text-gray-700 inline-flex items-center gap-1">
                         <Lock className="w-3.5 h-3.5" />
-                        Beat {st.needed - st.beaten} more game{st.needed - st.beaten === 1 ? '' : 's'} to unlock {nextPal.shortName}
+                        {nextPal.shortName} costs {st.price} Tokens. Save {st.price - st.tokens} more!
                       </span>
                     );
                   })()}
@@ -268,7 +281,7 @@ export const AvatarSelector: React.FC<AvatarSelectorProps> = ({
                   Build Up Your Robotaters!
                 </h2>
                 <p className="text-xs sm:text-sm font-bold text-gray-700">
-                  Beat every game once (any level) with a pal to unlock the next pal in its family. New pals start their own fresh adventure!
+                  Each pal saves its own Spud Tokens. Spend them to get the next pal in its family. Harder levels pay more tokens. New pals start their own fresh adventure!
                 </p>
               </div>
               <button
@@ -349,18 +362,40 @@ export const AvatarSelector: React.FC<AvatarSelectorProps> = ({
                                 Play As
                               </button>
                             ) : (
-                              <div
-                                className="rounded-xl px-3 py-2 bg-gray-100 ink-border-sm font-display font-bold text-xs text-gray-700 flex flex-col items-center gap-0.5 shrink-0 text-center"
-                                aria-label={`Locked: beat ${tierStatus.needed - tierStatus.beaten} more games as ${tierStatus.previous?.shortName}`}
-                              >
-                                <Lock className="w-4 h-4" />
-                                <span className="tabular-nums">
-                                  {tierStatus.beaten}/{tierStatus.needed}
-                                </span>
-                                <span className="text-[10px] leading-tight">
-                                  as {tierStatus.previous?.shortName}
-                                </span>
-                              </div>
+                              canUnlockAvatar(progress, av.id) ? (
+                                <button
+                                  type="button"
+                                  onClick={() => {
+                                    setTrackPreview((prev) => ({ ...prev, [track.id]: av.id }));
+                                    onUnlockAvatar(av.id);
+                                    setIsUpgradeModalOpen(false);
+                                  }}
+                                  className="ink-btn bg-yellow-300 hover:bg-yellow-400 rounded-xl px-3 py-2 font-display font-bold text-xs text-gray-900 cursor-pointer shrink-0 flex flex-col items-center gap-0.5"
+                                >
+                                  <SpudTokenIcon className="w-5 h-5" />
+                                  <span>Get for {tierStatus.price}</span>
+                                </button>
+                              ) : (
+                                <div
+                                  className="rounded-xl px-3 py-2 bg-gray-100 ink-border-sm font-display font-bold text-xs text-gray-700 flex flex-col items-center gap-0.5 shrink-0 text-center"
+                                  aria-label={
+                                    tierStatus.previousUnlocked
+                                      ? `Locked: costs ${tierStatus.price} tokens from ${tierStatus.previous?.shortName}`
+                                      : `Locked: get ${tierStatus.previous?.shortName} first`
+                                  }
+                                >
+                                  <Lock className="w-4 h-4" />
+                                  <span className="tabular-nums inline-flex items-center gap-1">
+                                    <SpudTokenIcon className="w-3.5 h-3.5" />
+                                    {tierStatus.tokens}/{tierStatus.price}
+                                  </span>
+                                  <span className="text-[10px] leading-tight">
+                                    {tierStatus.previousUnlocked
+                                      ? `saved by ${tierStatus.previous?.shortName}`
+                                      : `get ${tierStatus.previous?.shortName} first`}
+                                  </span>
+                                </div>
+                              )
                             )}
                           </div>
                         );

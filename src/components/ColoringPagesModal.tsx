@@ -1,12 +1,15 @@
 import React, { useEffect, useRef, useState } from 'react';
 import { Download, Eraser, Lock, Palette, Printer, X } from 'lucide-react';
-import { MAX_GAME_LEVEL, PRIZE_REQUIRED_MASTERED_GAMES } from '../data/arcadeData';
+import { COLORING_PAGES_PLANNED, LEVELS_PER_COLORING_PAGE } from '../game/arcadeLogic';
+import { asset } from '../utils/asset';
 import { soundManager } from '../utils/sound';
 
 interface ColoringPagesModalProps {
   isOpen: boolean;
-  unlocked: boolean;
-  masteredCount: number;
+  /** Pages earned so far (one per 5 levels beaten). */
+  pagesEarned: number;
+  /** Levels still to beat before the next page. */
+  levelsToNextPage: number;
   onClose: () => void;
 }
 
@@ -14,10 +17,38 @@ interface ColoringPageDef {
   id: string;
   title: string;
   subtitle: string;
+  /** Set for pages made from a picture file (see imagePage). */
+  image?: HTMLImageElement;
   drawLineArt: (ctx: CanvasRenderingContext2D) => void;
 }
 
 const INK = '#111827';
+
+/**
+ * A coloring page from a picture file: black lines on white, any size (it is
+ * fitted onto the 760 x 460 page). Drawn with "multiply" so the crayon shows
+ * through the white and the black lines always stay on top.
+ */
+function imagePage(id: string, title: string, subtitle: string, file: string): ColoringPageDef {
+  const img = typeof Image !== 'undefined' ? new Image() : null;
+  if (img) img.src = asset(file);
+  return {
+    id,
+    title,
+    subtitle,
+    image: img ?? undefined,
+    drawLineArt: (ctx) => {
+      if (!img || !img.complete || img.naturalWidth === 0) return;
+      const scale = Math.min(760 / img.naturalWidth, 460 / img.naturalHeight);
+      const w = img.naturalWidth * scale;
+      const h = img.naturalHeight * scale;
+      ctx.save();
+      ctx.globalCompositeOperation = 'multiply';
+      ctx.drawImage(img, (760 - w) / 2, (460 - h) / 2, w, h);
+      ctx.restore();
+    },
+  };
+}
 
 const COLORING_PAGES: ColoringPageDef[] = [
   {
@@ -337,6 +368,8 @@ const COLORING_PAGES: ColoringPageDef[] = [
       ctx.stroke();
     },
   },
+  // Barry's new pages go here, one line each, files in public/assets/coloring/:
+  // imagePage('page_7', '7. Title', 'One line for kids.', 'assets/coloring/page-7.png'),
 ];
 
 const CRAYON_COLORS = [
@@ -353,8 +386,8 @@ const CRAYON_COLORS = [
 
 export const ColoringPagesModal: React.FC<ColoringPagesModalProps> = ({
   isOpen,
-  unlocked,
-  masteredCount,
+  pagesEarned,
+  levelsToNextPage,
   onClose,
 }) => {
   const canvasRef = useRef<HTMLCanvasElement | null>(null);
@@ -376,10 +409,26 @@ export const ColoringPagesModal: React.FC<ColoringPagesModalProps> = ({
     COLORING_PAGES[idx].drawLineArt(ctx);
   };
 
+  /** Pages the kid can open: earned, and drawn already. */
+  const openablePages = Math.min(pagesEarned, COLORING_PAGES.length);
+
+  // Open on the newest page earned
   useEffect(() => {
     if (!isOpen) return;
+    setPageIdx(Math.max(0, openablePages - 1));
+  }, [isOpen, openablePages]);
+
+  useEffect(() => {
+    if (!isOpen || openablePages === 0) return;
     renderBlankPage(pageIdx);
-  }, [isOpen, pageIdx]);
+    // A picture page may still be loading: draw it again once it arrives.
+    const img = COLORING_PAGES[pageIdx]?.image;
+    if (img && !img.complete) {
+      const redraw = () => renderBlankPage(pageIdx);
+      img.addEventListener('load', redraw, { once: true });
+      return () => img.removeEventListener('load', redraw);
+    }
+  }, [isOpen, pageIdx, openablePages]);
 
   if (!isOpen) return null;
 
@@ -444,11 +493,13 @@ export const ColoringPagesModal: React.FC<ColoringPagesModalProps> = ({
                 Robotater Town Coloring Book Prize
               </h2>
               <p className="text-xs font-bold text-gray-700">
-                {unlocked
-                  ? 'All 6 Coloring Pages Unlocked! Color online or download & print!'
-                  : `Preview Page 1! Complete Level ${MAX_GAME_LEVEL} in ${
-                      PRIZE_REQUIRED_MASTERED_GAMES - masteredCount
-                    } more games to unlock all 6!`}
+                {pagesEarned === 0
+                  ? `Beat ${levelsToNextPage} more level${levelsToNextPage === 1 ? '' : 's'} to get your first page!`
+                  : levelsToNextPage > 0
+                  ? `${pagesEarned} of ${COLORING_PAGES_PLANNED} pages earned! Beat ${levelsToNextPage} more level${
+                      levelsToNextPage === 1 ? '' : 's'
+                    } for the next one.`
+                  : `All ${COLORING_PAGES_PLANNED} pages earned! Color online or save and print.`}
               </p>
             </div>
           </div>
@@ -467,11 +518,14 @@ export const ColoringPagesModal: React.FC<ColoringPagesModalProps> = ({
 
         {/* Page Selector Strip */}
         <div className="px-4 py-2.5 bg-gray-50 border-b-3 border-gray-900 flex items-center gap-2 overflow-x-auto">
-          {COLORING_PAGES.map((pg, idx) => {
-            const pageLocked = !unlocked && idx > 0;
+          {Array.from({ length: COLORING_PAGES_PLANNED }, (_, idx) => {
+            const pg = COLORING_PAGES[idx];
+            const earned = idx < pagesEarned;
+            const pageLocked = !earned || !pg;
+            const label = pg ? pg.title : `${idx + 1}. ${earned ? 'Coming soon' : 'Mystery page'}`;
             return (
               <button
-                key={pg.id}
+                key={pg?.id ?? `slot-${idx}`}
                 type="button"
                 disabled={pageLocked}
                 onClick={() => {
@@ -487,7 +541,7 @@ export const ColoringPagesModal: React.FC<ColoringPagesModalProps> = ({
                 }`}
               >
                 {pageLocked && <Lock className="w-3.5 h-3.5" />}
-                <span>{pg.title}</span>
+                <span>{label}</span>
               </button>
             );
           })}
@@ -495,6 +549,16 @@ export const ColoringPagesModal: React.FC<ColoringPagesModalProps> = ({
 
         {/* Coloring Canvas Area */}
         <div className="flex-1 overflow-y-auto p-4 flex flex-col items-center gap-3 bg-white">
+          {openablePages === 0 ? (
+            <div className="w-full max-w-[760px] aspect-[760/460] bg-gray-50 ink-border-sm rounded-2xl flex flex-col items-center justify-center gap-3 p-6 text-center">
+              <Lock className="w-10 h-10 text-gray-700" />
+              <p className="font-display font-bold text-2xl text-gray-900">Your first page is waiting!</p>
+              <p className="text-sm font-bold text-gray-700 max-w-sm">
+                Every {LEVELS_PER_COLORING_PAGE} new levels you beat, in any game, adds a page to your Coloring Book.
+              </p>
+            </div>
+          ) : (
+          <>
           <div className="w-full max-w-[760px] aspect-[760/460] bg-white ink-border-sm rounded-2xl overflow-hidden touch-none">
             <canvas
               ref={canvasRef}
@@ -585,6 +649,8 @@ export const ColoringPagesModal: React.FC<ColoringPagesModalProps> = ({
               </button>
             </div>
           </div>
+          </>
+          )}
         </div>
       </div>
     </div>

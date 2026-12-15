@@ -9,7 +9,6 @@ import type {
 import { asset } from '../utils/asset';
 
 export const MAX_GAME_LEVEL = 5;
-export const PRIZE_REQUIRED_MASTERED_GAMES = 4;
 
 // Start with exactly ONE character from each of the 4 categories, then build up!
 export const STARTER_AVATAR_IDS: AvatarId[] = [
@@ -52,7 +51,7 @@ export const AVATAR_TRACKS: AvatarTrackDef[] = [
 
 /**
  * Pals, in tier order inside each family: the first is the starter, and
- * beating every game with a pal unlocks the next one. Potato Bots have 4.
+ * a pal buys the next one with its Spud Tokens. Potato Bots have 4.
  */
 export const AVATARS: AvatarDef[] = [
   // Family 1: Potato Bots
@@ -142,8 +141,8 @@ export const AVATARS: AvatarDef[] = [
     description: 'Green vest, red scarf and a handy satchel.',
     perk: {
       bestGame: 'i_spy',
-      badge: 'Best at I Spy',
-      description: 'Sharp fox eyes give a bigger tap zone and +2 bonus tokens in I Spy!',
+      badge: 'Best at Picture Puzzle',
+      description: 'Sharp fox eyes: after a wrong try, the right spot glows. +2 bonus tokens in Picture Puzzle!',
     },
     accentColor: '#F97316',
     bgColor: '#FFEDD5',
@@ -158,7 +157,7 @@ export const AVATARS: AvatarDef[] = [
     perk: {
       bestGame: 'all',
       badge: 'Pro Big Hops',
-      description: 'Spots hidden things in I Spy and earns +2 bonus Spud Tokens anywhere!',
+      description: 'Spots the right place in Picture Puzzle and earns +2 bonus Spud Tokens anywhere!',
     },
     accentColor: '#7C3AED',
     bgColor: '#EDE9FE',
@@ -340,19 +339,19 @@ export const MINI_GAMES: MiniGameDef[] = [
   {
     id: 'i_spy',
     number: 1,
-    title: 'I Spy in Robotater Town',
+    title: 'Picture Puzzle',
     landmarkName: 'Great Tree Lookout',
     hostId: 'owl',
-    introLine: 'Hoo-hoo, fellow Robotater! Look closely around our storybook town to find hidden treasures and color them in!',
+    introLine: 'Hoo-hoo, fellow Robotater! Some pieces fell out of my storybook pictures. Can you put them back?',
     howToPlaySteps: [
-      'Look at the picture cards at the bottom to see what to find.',
-      'Tap each matching hidden item in the town drawing to splash it with color!',
-      'Tap Owl Hint anytime if you want a glowing circle clue.',
+      'Tap a picture piece at the bottom.',
+      'Tap the white spot in the big picture where it belongs. It snaps right in!',
+      'Tap Owl Hint anytime and the right spot will glow.',
     ],
-    victorySpeech: 'Hoo-hoo, what keen owl eyes! You brought bright colors back to Robotater Town!',
-    controlsHint: 'Click or tap the hidden items shown at the bottom!',
+    victorySpeech: 'Hoo-hoo, what keen owl eyes! The picture is whole again!',
+    controlsHint: 'Tap a piece, then tap its white spot!',
     usesPlayerAvatar: true,
-    rewardRange: '4–14 Spud Tokens',
+    rewardRange: '2 to 10 Spud Tokens',
     color: '#3B82F6',
     mapPosition: { xPercent: 64, yPercent: 74 },
   },
@@ -371,7 +370,7 @@ export const MINI_GAMES: MiniGameDef[] = [
     victorySpeech: 'Splendid shot, my dear Robotater! Even my golden monocle is sparkling with pride!',
     controlsHint: 'Drag back to aim & release, or tap Quick Toss!',
     usesPlayerAvatar: true,
-    rewardRange: '4–14 Spud Tokens',
+    rewardRange: '2 to 10 Spud Tokens',
     color: '#9333EA',
     mapPosition: { xPercent: 15, yPercent: 17 },
   },
@@ -391,7 +390,7 @@ export const MINI_GAMES: MiniGameDef[] = [
     controlsHint: 'Tap any open square! Play the Badgers or a friend.',
     usesPlayerAvatar: true,
     supportsTwoPlayer: true,
-    rewardRange: '4–12 Spud Tokens',
+    rewardRange: '2 to 10 Spud Tokens',
     color: '#F59E0B',
     mapPosition: { xPercent: 13, yPercent: 46 },
   },
@@ -411,7 +410,7 @@ export const MINI_GAMES: MiniGameDef[] = [
     controlsHint: '1P: Up/Down or tap lanes · 2P: W/S vs Up/Down!',
     usesPlayerAvatar: true,
     supportsTwoPlayer: true,
-    rewardRange: '5–14 Spud Tokens',
+    rewardRange: '2 to 10 Spud Tokens',
     color: '#EF4444',
     mapPosition: { xPercent: 87, yPercent: 46 },
   },
@@ -430,7 +429,7 @@ export const MINI_GAMES: MiniGameDef[] = [
     victorySpeech: 'Beep-boop, yummy!! My propeller hat is spinning with joy—five-star spud chef!',
     controlsHint: 'Click the colorful topping bins in order to build each spud!',
     usesPlayerAvatar: true,
-    rewardRange: '4–14 Spud Tokens',
+    rewardRange: '2 to 10 Spud Tokens',
     color: '#FACC15',
     mapPosition: { xPercent: 64, yPercent: 18 },
   },
@@ -449,7 +448,7 @@ export const MINI_GAMES: MiniGameDef[] = [
     victorySpeech: 'Bravo, proud Robotater! Town Hall sparkles in full color—I declare today Your Day!',
     controlsHint: 'Arrow keys, WASD, or tap! Push rocks & steer past strolling families!',
     usesPlayerAvatar: true,
-    rewardRange: '5–14 Spud Tokens',
+    rewardRange: '2 to 10 Spud Tokens',
     color: '#22C55E',
     mapPosition: { xPercent: 41, yPercent: 17 },
   },
@@ -468,7 +467,7 @@ export const MINI_GAMES: MiniGameDef[] = [
     victorySpeech: 'Reunited at last! Thank you, kind Robotater, for guiding our little pal home!',
     controlsHint: 'Use Arrow keys, WASD, or tap the big direction buttons!',
     usesPlayerAvatar: false,
-    rewardRange: '4–12 Spud Tokens',
+    rewardRange: '2 to 10 Spud Tokens',
     color: '#10B981',
     mapPosition: { xPercent: 14, yPercent: 75 },
   },
@@ -487,7 +486,7 @@ export const MINI_GAMES: MiniGameDef[] = [
     victorySpeech: 'Hoo-hoo, what graceful flying! You floated across the bay breeze like a natural!',
     controlsHint: 'Press Spacebar or tap anywhere to flap gently upward!',
     usesPlayerAvatar: false,
-    rewardRange: '4–14 Spud Tokens',
+    rewardRange: '2 to 10 Spud Tokens',
     color: '#06B6D4',
     mapPosition: { xPercent: 86, yPercent: 17 },
   },
@@ -506,7 +505,7 @@ export const MINI_GAMES: MiniGameDef[] = [
     victorySpeech: 'Hoo-hoo, splendid spelling! You earned a golden bookmark in our library!',
     controlsHint: 'Look at the picture, then tap the letter that fits!',
     usesPlayerAvatar: true,
-    rewardRange: '4–14 Spud Tokens',
+    rewardRange: '2 to 10 Spud Tokens',
     color: '#6366F1',
     mapPosition: { xPercent: 39, yPercent: 76 },
   },
@@ -525,7 +524,7 @@ export const MINI_GAMES: MiniGameDef[] = [
     victorySpeech: 'Beep-boop, math whiz!! You counted every single tater!',
     controlsHint: 'Tap to count and pick the matching number!',
     usesPlayerAvatar: true,
-    rewardRange: '4–14 Spud Tokens',
+    rewardRange: '2 to 10 Spud Tokens',
     color: '#EC4899',
     mapPosition: { xPercent: 87, yPercent: 75 },
   },
@@ -533,8 +532,9 @@ export const MINI_GAMES: MiniGameDef[] = [
 
 export const TOT_TIPS: string[] = [
   'Welcome to Robotater Town! Rootus. Potatus. Robotum!',
-  'Beat every game once with a pal to unlock the next pal in their family!',
-  'Beat Level 5 in any 4 mini-games to unlock the Coloring Book Prize!',
+  'Save Spud Tokens with a pal to buy the next pal in their family!',
+  'Harder levels pay more Spud Tokens: Level 1 pays 2, Level 5 pays 10!',
+  'Every 5 new levels you beat adds a page to the Coloring Book!',
   'Play a friend on Tic-Tac-Toe or Bay Pirate Boat Race!',
   'Visit Great Tree Library for Spud Spelling and Sunny Spud School for Count the Taters!',
   'Click the little gear icon at the top to upload your own drawings!',

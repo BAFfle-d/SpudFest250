@@ -4,7 +4,6 @@ import {
   MAX_GAME_LEVEL,
   MINI_GAMES,
   NPCS,
-  PRIZE_REQUIRED_MASTERED_GAMES,
   TOT_TIPS,
 } from '../data/arcadeData';
 import type { CustomSpritesMap, MiniGameDef, MiniGameId } from '../types/arcade';
@@ -16,8 +15,8 @@ interface TownMapHubProps {
   customSprites: CustomSpritesMap;
   gamesCompleted: Partial<Record<MiniGameId, number>>;
   levelsCompleted: Partial<Record<MiniGameId, number>>;
-  masteredGamesCount: number;
-  coloringBookUnlocked: boolean;
+  coloringPagesEarned: number;
+  levelsToNextPage: number;
   onOpenColoringBook: () => void;
   onSelectGame: (game: MiniGameDef) => void;
 }
@@ -25,8 +24,8 @@ interface TownMapHubProps {
 export const TownMapHub: React.FC<TownMapHubProps> = ({
   customSprites,
   levelsCompleted,
-  masteredGamesCount,
-  coloringBookUnlocked,
+  coloringPagesEarned,
+  levelsToNextPage,
   onOpenColoringBook,
   onSelectGame,
 }) => {
@@ -49,7 +48,7 @@ export const TownMapHub: React.FC<TownMapHubProps> = ({
               Welcome to Robotater Town!
             </h1>
             <p className="text-xs sm:text-sm font-bold text-gray-600">
-              Pick any colorful spot on the map to play Levels 1–5 and unlock the Coloring Book Prize!
+              Pick any colorful spot on the map to play Levels 1 to 5. Every 5 new levels you beat adds a Coloring Book page!
             </p>
           </div>
 
@@ -86,16 +85,18 @@ export const TownMapHub: React.FC<TownMapHubProps> = ({
               }}
               data-testid="coloring-book-btn"
               className={`ink-btn rounded-2xl px-4 py-2 font-display font-bold text-sm flex items-center gap-2 cursor-pointer ${
-                coloringBookUnlocked
+                coloringPagesEarned > 0
                   ? 'bg-yellow-300 hover:bg-yellow-400 text-gray-900'
                   : 'bg-purple-100 hover:bg-purple-200 text-gray-900'
               }`}
             >
               <Palette className="w-4 h-4 shrink-0" />
               <span>
-                {coloringBookUnlocked
-                  ? 'Open Coloring Book Prize!'
-                  : `Coloring Prize: ${masteredGamesCount}/${PRIZE_REQUIRED_MASTERED_GAMES} Lvl 5`}
+                {coloringPagesEarned > 0
+                  ? `Coloring Book: ${coloringPagesEarned} page${coloringPagesEarned === 1 ? '' : 's'}${
+                      levelsToNextPage > 0 ? ` (next in ${levelsToNextPage} level${levelsToNextPage === 1 ? '' : 's'})` : ''
+                    }`
+                  : `Coloring Book: beat ${levelsToNextPage} level${levelsToNextPage === 1 ? '' : 's'} for page 1`}
               </span>
             </button>
           </div>

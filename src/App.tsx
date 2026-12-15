@@ -9,9 +9,9 @@ import { TopNavBar } from './components/TopNavBar';
 import { TownMapHub } from './components/TownMapHub';
 import { BalloonFlapGame } from './components/games/BalloonFlapGame';
 import { CountTatersGame } from './components/games/CountTatersGame';
-import { ISpyGame } from './components/games/ISpyGame';
 import { LoadedSpudDinerGame } from './components/games/LoadedSpudDinerGame';
 import { LostCrittersMazeGame } from './components/games/LostCrittersMazeGame';
+import { PicturePuzzleGame } from './components/games/PicturePuzzleGame';
 import { PirateBoatRaceGame } from './components/games/PirateBoatRaceGame';
 import { SpudSpellingGame } from './components/games/SpudSpellingGame';
 import { SpudTossGame } from './components/games/SpudTossGame';
@@ -19,9 +19,9 @@ import { TicTacToeGame } from './components/games/TicTacToeGame';
 import { TownCleanupGame } from './components/games/TownCleanupGame';
 import { MAX_GAME_LEVEL, getAvatarById } from './data/arcadeData';
 import {
-  applyEarnedTierUnlocks,
-  getMasteredGamesCount,
-  isColoringBookUnlocked,
+  getEarnedColoringPages,
+  getLevelsBeatenCount,
+  getLevelsToNextColoringPage,
   unlockAvatar,
 } from './game/arcadeLogic';
 import type {
@@ -65,8 +65,10 @@ export default function App() {
   const [newPals, setNewPals] = useState<AvatarId[]>([]);
 
   const activeChar = getCharacterProgress(progress, progress.selectedAvatar);
-  const masteredCount = getMasteredGamesCount(progress);
-  const coloringUnlocked = isColoringBookUnlocked(progress);
+  const coloringPagesEarned = getEarnedColoringPages(progress);
+  const levelsBeaten = getLevelsBeatenCount(progress);
+  const levelsToNextPage = getLevelsToNextColoringPage(progress);
+  const [newColoringPage, setNewColoringPage] = useState<number | null>(null);
 
   useEffect(() => {
     soundManager.setMuted(progress.muted);
@@ -93,12 +95,20 @@ export default function App() {
     setProgress((prev) => ({ ...prev, selectedAvatar: avatarId }));
   }, []);
 
-  const handleUnlockAvatar = useCallback((avatarId: AvatarId) => {
-    setProgress((prev) => {
-      const res = unlockAvatar(prev, avatarId);
-      return res.ok ? res.progress : prev;
-    });
-  }, []);
+  const handleUnlockAvatar = useCallback(
+    (avatarId: AvatarId) => {
+      if (progress.unlockedAvatars.includes(avatarId)) {
+        setProgress((prev) => ({ ...prev, selectedAvatar: avatarId }));
+        return;
+      }
+      const res = unlockAvatar(progress, avatarId);
+      if (!res.ok) return;
+      soundManager.playFanfare();
+      setProgress(res.progress);
+      setNewPals([avatarId]);
+    },
+    [progress]
+  );
 
   const handleUpdateSprite = useCallback((slot: SpriteSlotId, dataUrl: string | null) => {
     setCustomSprites((prev) => {
@@ -121,19 +131,20 @@ export default function App() {
   const handleGameComplete = useCallback(
     (tokensEarned: number, passed = true) => {
       if (!activeGame) return;
-      // 2-player matches never open levels or pals for Player 1's pal.
+      // Only 1-player wins pay Spud Tokens and open levels; 2-player matches are just for fun.
       const counts = passed && activeGame.playMode === '1p';
       setProgress((prev) => {
+        const pagesBefore = getEarnedColoringPages(prev);
         const next = incrementGameCompleted(
           prev,
           activeGame.game.id,
-          tokensEarned,
+          counts ? tokensEarned : 0,
           activeGame.level,
           counts
         );
-        const earned = applyEarnedTierUnlocks(next);
-        if (earned.newlyUnlocked.length > 0) setNewPals(earned.newlyUnlocked);
-        return earned.progress;
+        const pagesAfter = getEarnedColoringPages(next);
+        if (pagesAfter > pagesBefore) setNewColoringPage(pagesAfter);
+        return next;
       });
     },
     [activeGame]
@@ -166,7 +177,7 @@ export default function App() {
 
     switch (activeGame.game.id) {
       case 'i_spy':
-        return <ISpyGame {...commonProps} />;
+        return <PicturePuzzleGame {...commonProps} />;
       case 'spud_toss':
         return <SpudTossGame {...commonProps} />;
       case 'tic_tac_toe':
@@ -226,8 +237,8 @@ export default function App() {
             customSprites={customSprites}
             gamesCompleted={activeChar.gamesCompleted}
             levelsCompleted={activeChar.levelsCompleted}
-            masteredGamesCount={masteredCount}
-            coloringBookUnlocked={coloringUnlocked}
+            coloringPagesEarned={coloringPagesEarned}
+            levelsToNextPage={levelsToNextPage}
             onOpenColoringBook={() => setIsColoringBookOpen(true)}
             onSelectGame={(game) => setPendingGame(game)}
           />
@@ -281,7 +292,7 @@ export default function App() {
           aria-label="New pal unlocked"
         >
           <div className="w-full max-w-md bg-white ink-border ink-shadow rounded-3xl p-6 text-center space-y-4 animate-[popIn_0.2s_ease-out]">
-            <div className="text-xs font-extrabold text-purple-700">You beat every game!</div>
+            <div className="text-xs font-extrabold text-purple-700">Spud Tokens well spent!</div>
             <h2 className="font-display font-bold text-3xl text-gray-900">New Pal Unlocked!</h2>
             <div className="flex items-center justify-center gap-3">
               {newPals.map((id) => (
@@ -313,10 +324,50 @@ export default function App() {
         </div>
       )}
 
+      {newColoringPage !== null && (
+        <div
+          className="fixed inset-0 z-[60] flex items-center justify-center p-4 bg-black/55"
+          role="dialog"
+          aria-modal="true"
+          aria-label="New coloring page"
+        >
+          <div className="w-full max-w-md bg-white ink-border ink-shadow rounded-3xl p-6 text-center space-y-4 animate-[popIn_0.2s_ease-out]">
+            <div className="text-xs font-extrabold text-purple-700">You beat {levelsBeaten} levels!</div>
+            <h2 className="font-display font-bold text-3xl text-gray-900">New Coloring Page!</h2>
+            <p className="text-sm font-bold text-gray-700">
+              Page {newColoringPage} is waiting in the Coloring Book. Every 5 new levels you beat adds another page.
+            </p>
+            <div className="flex flex-col sm:flex-row gap-2.5">
+              <button
+                type="button"
+                onClick={() => {
+                  soundManager.playClick();
+                  setNewColoringPage(null);
+                  setIsColoringBookOpen(true);
+                }}
+                className="w-full ink-btn bg-purple-400 hover:bg-purple-500 rounded-2xl py-3 font-display font-bold text-lg text-white cursor-pointer"
+              >
+                Color It Now
+              </button>
+              <button
+                type="button"
+                onClick={() => {
+                  soundManager.playClick();
+                  setNewColoringPage(null);
+                }}
+                className="w-full ink-btn bg-emerald-400 hover:bg-emerald-500 rounded-2xl py-3 font-display font-bold text-lg text-gray-900 cursor-pointer"
+              >
+                Later
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
+
       <ColoringPagesModal
         isOpen={isColoringBookOpen}
-        unlocked={coloringUnlocked}
-        masteredCount={masteredCount}
+        pagesEarned={coloringPagesEarned}
+        levelsToNextPage={levelsToNextPage}
         onClose={() => setIsColoringBookOpen(false)}
       />
     </div>

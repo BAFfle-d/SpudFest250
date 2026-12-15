@@ -228,14 +228,14 @@ export const PirateBoatRaceGame: React.FC<PirateBoatRaceGameProps> = ({
           soundManager.playFanfare();
           if (isTwoPlayer) {
             const p1Won = st.p1.dist >= st.p2.dist;
-            const earned = calculateLevelTokenReward(6, level, selectedAvatar, 'boat_race');
+            const earned = 0; // 2-player races are just for fun
             setVictoryData({
               title: p1Won ? 'Player 1 Wins the Race!' : 'Player 2 Wins the Race!',
               subtitle: `P1 Coins: ${st.p1.coins} · P2 Coins: ${st.p2.coins}`,
               tokensEarned: earned,
               passed: false,
             });
-            // 2-player races give tokens but don't open new levels or pals
+            // 2-player races don't pay tokens or open new levels
             onComplete(earned, false);
           } else {
             const place = 1 + st.rivals.filter((r) => r.dist >= st.goalDistance).length;

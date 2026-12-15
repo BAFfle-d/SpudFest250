@@ -19,8 +19,14 @@ import {
   pickFriendlyBotMove,
   pickPerfectBotMove,
   isTicTacToePass,
-  applyEarnedTierUnlocks,
   getTierUnlockStatus,
+  getPalPrice,
+  PAL_TIER_PRICES,
+  LEVEL_WIN_TOKENS,
+  COLORING_PAGES_PLANNED,
+  getEarnedColoringPages,
+  getLevelsBeatenCount,
+  getLevelsToNextColoringPage,
   SPELLING_THREE_LETTER_WORDS,
   SPELLING_FOUR_LETTER_WORDS,
   SPELLING_SENTENCES,
@@ -35,8 +41,15 @@ import {
   incrementGameCompleted,
 } from '../utils/storage';
 import { MINI_GAMES } from '../data/arcadeData';
+import {
+  PUZZLE_SCENES,
+  getPuzzlePieceCount,
+  getPuzzleSceneForLevel,
+  pickPuzzlePieces,
+  piecesOverlap,
+} from '../data/puzzleScenes';
 
-test('starts with 1 starter per family and unlocks the next tier by beating every game', () => {
+test('starts with 1 starter per family and buys the next pal with Spud Tokens', () => {
   const base = getDefaultProgress();
   assert.equal(base.unlockedAvatars.length, 4);
   assert.equal(canUnlockAvatar(base, 'potato_kid'), false);
@@ -44,30 +57,57 @@ test('starts with 1 starter per family and unlocks the next tier by beating ever
   // Tier 3 never skips tier 2
   assert.equal(canUnlockAvatar(base, 'potato_councillor'), false);
 
-  let progress = base;
-  const ids = MINI_GAMES.map((g) => g.id);
-  for (const id of ids.slice(0, ids.length - 1)) {
-    progress = incrementGameCompleted(progress, id, 5, 1);
-  }
-  assert.equal(getTierUnlockStatus(progress, 'potato_kid').beaten, ids.length - 1);
+  assert.equal(getPalPrice('potato_chef'), 0);
+  assert.equal(getPalPrice('potato_kid'), PAL_TIER_PRICES[0]);
+  assert.equal(getPalPrice('potato_market'), PAL_TIER_PRICES[1]);
+  assert.equal(getPalPrice('potato_councillor'), PAL_TIER_PRICES[2]);
+  assert.equal(getPalPrice('pirate_first_matey'), PAL_TIER_PRICES[1]);
+
+  const price = getPalPrice('potato_kid');
+  let progress = incrementGameCompleted(base, 'spud_toss', price - 1, 3);
+  assert.equal(getTierUnlockStatus(progress, 'potato_kid').tokens, price - 1);
   assert.equal(canUnlockAvatar(progress, 'potato_kid'), false);
+  assert.match(unlockAvatar(progress, 'potato_kid').reason ?? '', /1 more Spud Token/);
 
-  // A loss or a 2-player match gives tokens but no pass
-  const lost = incrementGameCompleted(progress, ids[ids.length - 1], 3, 1, false);
-  assert.equal(canUnlockAvatar(lost, 'potato_kid'), false);
-
-  progress = incrementGameCompleted(progress, ids[ids.length - 1], 5, 1);
+  progress = incrementGameCompleted(progress, 'spud_toss', 1, 3);
   assert.equal(canUnlockAvatar(progress, 'potato_kid'), true);
-  assert.equal(canUnlockAvatar(progress, 'potato_councillor'), false);
+  assert.equal(canUnlockAvatar(progress, 'potato_market'), false);
 
-  const earned = applyEarnedTierUnlocks(progress);
-  assert.deepEqual(earned.newlyUnlocked, ['potato_kid']);
-  assert.ok(earned.progress.unlockedAvatars.includes('potato_kid'));
-  // Unlocking costs no tokens; the new pal starts fresh
-  assert.equal(getCharacterProgress(earned.progress, 'potato_chef').tokens, 5 * ids.length);
-  assert.equal(getCharacterProgress(earned.progress, 'potato_kid').tokens, 0);
+  const bought = unlockAvatar(progress, 'potato_kid');
+  assert.equal(bought.ok, true);
+  assert.ok(bought.progress.unlockedAvatars.includes('potato_kid'));
+  assert.equal(bought.progress.selectedAvatar, 'potato_kid');
+  // The pal who paid spends its tokens and keeps its levels; the new pal starts fresh
+  assert.equal(getCharacterProgress(bought.progress, 'potato_chef').tokens, 0);
+  assert.equal(getCharacterProgress(bought.progress, 'potato_chef').levelsCompleted.spud_toss, 3);
+  assert.equal(getCharacterProgress(bought.progress, 'potato_kid').tokens, 0);
   // Other families are untouched
-  assert.equal(earned.progress.unlockedAvatars.includes('pirate_cook'), false);
+  assert.equal(bought.progress.unlockedAvatars.includes('pirate_cook'), false);
+  // Tier 3 is paid by tier 2, not by the starter's leftovers
+  const rich = incrementGameCompleted({ ...bought.progress, selectedAvatar: 'potato_chef' }, 'i_spy', 500, 5);
+  assert.equal(canUnlockAvatar(rich, 'potato_market'), false);
+});
+
+test('tokens only come from 1-player wins and harder levels pay more', () => {
+  assert.deepEqual(
+    [1, 2, 3, 4, 5].map((lvl) => calculateLevelTokenReward(99, lvl, 'potato_chef', 'spud_toss')),
+    LEVEL_WIN_TOKENS
+  );
+  // Same pay in every game for the same level
+  for (const g of MINI_GAMES) {
+    assert.equal(calculateLevelTokenReward(1, 2, 'potato_chef', g.id) >= LEVEL_WIN_TOKENS[1], true);
+  }
+  // A loss passes 0 tokens and opens nothing
+  const lost = incrementGameCompleted(getDefaultProgress(), 'tic_tac_toe', 0, 1, false);
+  assert.equal(getCharacterProgress(lost, 'potato_chef').tokens, 0);
+  assert.equal(getCharacterProgress(lost, 'potato_chef').levelsCompleted.tic_tac_toe, undefined);
+  // Grinding Level 1 takes far more wins than climbing levels
+  const price = PAL_TIER_PRICES[0];
+  const level1Wins = Math.ceil(price / LEVEL_WIN_TOKENS[0]);
+  const climbWins = 5 * 2; // Levels 1 to 5 in two games
+  const climbTokens = 2 * LEVEL_WIN_TOKENS.reduce((a, b) => a + b, 0);
+  assert.ok(climbTokens >= price);
+  assert.ok(level1Wins > climbWins * 2);
 });
 
 test('switching characters starts new character at 0 while keeping previous character progress intact', () => {
@@ -93,27 +133,75 @@ test('switching characters starts new character at 0 while keeping previous char
   assert.equal(getCharacterProgress(progress).levelsCompleted.spud_toss, undefined);
 });
 
-test('5-level progression unlocks Coloring Book prize after 4 games reach Level 5', () => {
+test('a coloring page for every 5 different levels beaten, by any pal', () => {
   let progress = getDefaultProgress();
-  assert.equal(getMasteredGamesCount(progress), 0);
+  assert.equal(COLORING_PAGES_PLANNED, 10);
+  assert.equal(getEarnedColoringPages(progress), 0);
   assert.equal(isColoringBookUnlocked(progress), false);
+  assert.equal(getLevelsToNextColoringPage(progress), 5);
 
-  progress = incrementGameCompleted(progress, 'i_spy', 6, 5);
-  progress = incrementGameCompleted(progress, 'spud_toss', 6, 5);
-  progress = incrementGameCompleted(progress, 'tic_tac_toe', 6, 4); // Level 4 doesn't count yet
-  progress = incrementGameCompleted(progress, 'boat_race', 6, 5);
-  assert.equal(getMasteredGamesCount(progress), 3);
-  assert.equal(isColoringBookUnlocked(progress), false);
+  // Levels 1-3 of Picture Puzzle, then Levels 1-1 of Spud Toss: 4 levels
+  progress = incrementGameCompleted(progress, 'i_spy', 2, 1);
+  progress = incrementGameCompleted(progress, 'i_spy', 4, 2);
+  progress = incrementGameCompleted(progress, 'i_spy', 6, 3);
+  progress = incrementGameCompleted(progress, 'spud_toss', 2, 1);
+  // Replaying a level already beaten adds nothing
+  progress = incrementGameCompleted(progress, 'spud_toss', 2, 1);
+  // A loss adds nothing
+  progress = incrementGameCompleted(progress, 'tic_tac_toe', 0, 1, false);
+  assert.equal(getLevelsBeatenCount(progress), 4);
+  assert.equal(getEarnedColoringPages(progress), 0);
+  assert.equal(getLevelsToNextColoringPage(progress), 1);
 
-  progress = incrementGameCompleted(progress, 'tic_tac_toe', 8, 5);
-  assert.equal(getMasteredGamesCount(progress), 4);
+  progress = incrementGameCompleted(progress, 'spud_toss', 4, 2);
+  assert.equal(getEarnedColoringPages(progress), 1);
   assert.equal(isColoringBookUnlocked(progress), true);
+
+  // Another pal beating the same levels adds nothing; a new level does
+  progress = { ...progress, selectedAvatar: 'pirate_crew' };
+  progress = incrementGameCompleted(progress, 'i_spy', 2, 1);
+  assert.equal(getLevelsBeatenCount(progress), 5);
+  progress = incrementGameCompleted(progress, 'boat_race', 2, 1);
+  assert.equal(getLevelsBeatenCount(progress), 6);
+
+  // Every level of every game: all 10 pages, no more
+  for (const g of MINI_GAMES) progress = incrementGameCompleted(progress, g.id, 10, 5);
+  assert.equal(getLevelsBeatenCount(progress), 50);
+  assert.equal(getEarnedColoringPages(progress), 10);
+  assert.equal(getLevelsToNextColoringPage(progress), 0);
+});
+
+test('Picture Puzzle: one book scene per level, 3 to 5 pieces, no overlapping holes', () => {
+  assert.equal(PUZZLE_SCENES.length, 5);
+  assert.deepEqual([1, 2, 3, 4, 5].map(getPuzzlePieceCount), [3, 3, 4, 4, 5]);
+  for (const scene of PUZZLE_SCENES) {
+    assert.equal(scene.pieces.length, 5, scene.id);
+    for (const p of scene.pieces) {
+      assert.ok(p.x >= 0 && p.y >= 0 && p.x + p.w <= scene.width && p.y + p.h <= scene.height, `${scene.id} ${p.id} inside`);
+      assert.ok(p.w >= 120 && p.h >= 120, `${scene.id} ${p.id} big enough to tap`);
+    }
+    for (let i = 0; i < scene.pieces.length; i++) {
+      for (let j = i + 1; j < scene.pieces.length; j++) {
+        assert.equal(piecesOverlap(scene.pieces[i], scene.pieces[j]), false, `${scene.id} ${scene.pieces[i].id}/${scene.pieces[j].id}`);
+      }
+    }
+  }
+  for (let level = 1; level <= 5; level++) {
+    for (let run = 0; run < 20; run++) {
+      const picked = pickPuzzlePieces(level);
+      assert.equal(picked.length, getPuzzlePieceCount(level));
+      assert.equal(new Set(picked.map((p) => p.id)).size, picked.length);
+      assert.ok(picked.every((p) => getPuzzleSceneForLevel(level).pieces.includes(p)));
+    }
+  }
+  // Levels 1 and 2 always use the 3 easiest pieces
+  assert.deepEqual(pickPuzzlePieces(1).map((p) => p.id), ['door', 'mailbox', 'garden']);
 });
 
 test('avatar perks grant game-specific bonuses and higher levels grant more tokens', () => {
-  const foxISpy = getAvatarGameModifiers('critter_fox', 'i_spy');
-  assert.ok(foxISpy.hitRadiusBonus > 0);
-  assert.equal(foxISpy.bonusTokens, 2);
+  const foxPuzzle = getAvatarGameModifiers('critter_fox', 'i_spy');
+  assert.ok(foxPuzzle.hitRadiusBonus > 0);
+  assert.equal(foxPuzzle.bonusTokens, 2);
 
   const deckhandBoat = getAvatarGameModifiers('pirate_crew', 'boat_race');
   assert.ok(deckhandBoat.speedMultiplier > 1);

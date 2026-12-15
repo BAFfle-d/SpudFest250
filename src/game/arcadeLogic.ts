@@ -1,21 +1,31 @@
-import {
-  AVATARS,
-  MAX_GAME_LEVEL,
-  MINI_GAMES,
-  PRIZE_REQUIRED_MASTERED_GAMES,
-  getAvatarById,
-} from '../data/arcadeData';
+import { AVATARS, MAX_GAME_LEVEL, MINI_GAMES, getAvatarById } from '../data/arcadeData';
 import type { AvatarDef, AvatarId, MiniGameId, PlayerProgress } from '../types/arcade';
 import { getCharacterProgress } from '../utils/storage';
 
-// --- 1. Avatar Unlock, Perks & 5-Level Per-Character Progression Economy ---
+// --- 1. Pals, Spud Tokens & Coloring Pages ---
 
-// Sprite tiers: every family (Potato Bots, Critters, Classic Robots, Pirates)
-// starts with its first pal unlocked. Beat every game once (any level) with a
-// pal to unlock the next pal in that family. Families never lock each other.
+// Pal tiers: every family (Potato Bots, Critters, Classic Robots, Pirates)
+// starts with its first pal unlocked. A pal buys the next pal in its family
+// with the Spud Tokens it earned. Families never lock each other.
+//
+// Spud Tokens come only from 1-player wins, and harder levels pay more, so
+// replaying the easiest level is the slowest way to a new pal.
+//
+// Coloring pages: every 5 different levels beaten (any game, any pal) adds a
+// page to the Coloring Book. 10 games x 5 levels = 50 levels = 10 pages.
 
-/** How many different games a pal must beat to unlock the next pal in its family. */
-export const GAMES_TO_BEAT_FOR_NEXT_TIER = MINI_GAMES.length;
+/** Spud Tokens for a 1-player win at Level 1..5 (before a pal's bonus). */
+export const LEVEL_WIN_TOKENS = [2, 4, 6, 8, 10];
+
+/** What the 2nd, 3rd and 4th pal in a family cost, paid by the pal one tier below. */
+export const PAL_TIER_PRICES = [60, 120, 180];
+
+export const LEVELS_PER_COLORING_PAGE = 5;
+
+/** Pages the whole arcade can give: one per 5 of its 50 levels. */
+export const COLORING_PAGES_PLANNED = Math.floor(
+  (MINI_GAMES.length * MAX_GAME_LEVEL) / LEVELS_PER_COLORING_PAGE
+);
 
 /** The pal one tier below this one in the same family, or null for a starter. */
 export function getPreviousTierAvatar(avatarId: AvatarId): AvatarDef | null {
@@ -33,31 +43,48 @@ export function getNextTierAvatar(avatarId: AvatarId): AvatarDef | null {
   return idx >= 0 && idx < family.length - 1 ? family[idx + 1] : null;
 }
 
+/** Spud Token price of a pal (0 for a starter). */
+export function getPalPrice(avatarId: AvatarId): number {
+  const def = getAvatarById(avatarId);
+  const family = AVATARS.filter((a) => a.trackId === def.trackId);
+  const idx = family.findIndex((a) => a.id === avatarId);
+  if (idx <= 0) return 0;
+  return PAL_TIER_PRICES[Math.min(PAL_TIER_PRICES.length - 1, idx - 1)];
+}
+
 export interface TierUnlockStatus {
   unlocked: boolean;
-  /** The pal who has to beat the games, or null for a starter. */
+  /** The pal who pays, or null for a starter. */
   previous: AvatarDef | null;
-  beaten: number;
-  needed: number;
+  /** Is the paying pal unlocked yet? */
+  previousUnlocked: boolean;
+  price: number;
+  /** Tokens the paying pal has saved. */
+  tokens: number;
 }
 
 export function getTierUnlockStatus(progress: PlayerProgress, avatarId: AvatarId): TierUnlockStatus {
   const previous = getPreviousTierAvatar(avatarId);
   const unlocked = progress.unlockedAvatars.includes(avatarId);
   if (!previous) {
-    return { unlocked: true, previous: null, beaten: 0, needed: 0 };
+    return { unlocked: true, previous: null, previousUnlocked: true, price: 0, tokens: 0 };
   }
-  const beaten = progress.unlockedAvatars.includes(previous.id)
-    ? getPassedGamesCount(progress, previous.id)
-    : 0;
-  return { unlocked, previous, beaten, needed: GAMES_TO_BEAT_FOR_NEXT_TIER };
+  const previousUnlocked = progress.unlockedAvatars.includes(previous.id);
+  return {
+    unlocked,
+    previous,
+    previousUnlocked,
+    price: getPalPrice(avatarId),
+    tokens: previousUnlocked ? getCharacterProgress(progress, previous.id).tokens : 0,
+  };
 }
 
 export function canUnlockAvatar(progress: PlayerProgress, avatarId: AvatarId): boolean {
-  const status = getTierUnlockStatus(progress, avatarId);
-  return !status.unlocked && status.previous !== null && status.beaten >= status.needed;
+  const st = getTierUnlockStatus(progress, avatarId);
+  return !st.unlocked && st.previous !== null && st.previousUnlocked && st.tokens >= st.price;
 }
 
+/** Buy a pal with the Spud Tokens of the pal one tier below it. */
 export function unlockAvatar(
   progress: PlayerProgress,
   avatarId: AvatarId
@@ -65,44 +92,26 @@ export function unlockAvatar(
   if (progress.unlockedAvatars.includes(avatarId)) {
     return { ok: true, progress: { ...progress, selectedAvatar: avatarId } };
   }
-  const status = getTierUnlockStatus(progress, avatarId);
-  if (!canUnlockAvatar(progress, avatarId)) {
-    return {
-      ok: false,
-      progress,
-      reason: status.previous
-        ? `Beat ${status.needed - status.beaten} more games as ${status.previous.shortName}!`
-        : 'Not ready yet!',
-    };
+  const st = getTierUnlockStatus(progress, avatarId);
+  if (!canUnlockAvatar(progress, avatarId) || !st.previous) {
+    let reason = 'Not ready yet!';
+    if (st.previous && !st.previousUnlocked) reason = `Get ${st.previous.shortName} first!`;
+    else if (st.previous) reason = `${st.previous.shortName} needs ${st.price - st.tokens} more Spud Tokens!`;
+    return { ok: false, progress, reason };
   }
+  const payer = getCharacterProgress(progress, st.previous.id);
   return {
     ok: true,
     progress: {
       ...progress,
       unlockedAvatars: [...progress.unlockedAvatars, avatarId],
       selectedAvatar: avatarId,
+      characterProgress: {
+        ...progress.characterProgress,
+        [st.previous.id]: { ...payer, tokens: payer.tokens - st.price },
+      },
     },
   };
-}
-
-/**
- * Unlock every pal whose previous tier has now beaten all the games.
- * Returns the new progress and the pals that just unlocked (for a celebration).
- */
-export function applyEarnedTierUnlocks(progress: PlayerProgress): {
-  progress: PlayerProgress;
-  newlyUnlocked: AvatarId[];
-} {
-  const newlyUnlocked: AvatarId[] = [];
-  let next = progress;
-  // Loop so a chain can never be skipped, but each pal still needs its own wins.
-  for (const av of AVATARS) {
-    if (canUnlockAvatar(next, av.id)) {
-      next = { ...next, unlockedAvatars: [...next.unlockedAvatars, av.id] };
-      newlyUnlocked.push(av.id);
-    }
-  }
-  return { progress: next, newlyUnlocked };
 }
 
 export function getMasteredGamesCount(
@@ -125,13 +134,40 @@ export function getPassedGamesCount(
   ).length;
 }
 
-export function isColoringBookUnlocked(progress: PlayerProgress): boolean {
-  return (
-    getMasteredGamesCount(progress, progress.selectedAvatar) >= PRIZE_REQUIRED_MASTERED_GAMES ||
-    progress.unlockedAvatars.some(
-      (id) => getMasteredGamesCount(progress, id) >= PRIZE_REQUIRED_MASTERED_GAMES
-    )
+/**
+ * Different levels beaten across the whole arcade, by any pal (0..50).
+ * Levels open one at a time, so a best of Level 3 means Levels 1-3 are beaten.
+ */
+export function getLevelsBeatenCount(progress: PlayerProgress): number {
+  let total = 0;
+  for (const game of MINI_GAMES) {
+    let best = 0;
+    for (const av of AVATARS) {
+      const lvl = getCharacterProgress(progress, av.id).levelsCompleted[game.id];
+      if (typeof lvl === 'number') best = Math.max(best, Math.min(MAX_GAME_LEVEL, lvl));
+    }
+    total += best;
+  }
+  return total;
+}
+
+/** Coloring pages earned so far (one per 5 levels beaten). */
+export function getEarnedColoringPages(progress: PlayerProgress): number {
+  return Math.min(
+    COLORING_PAGES_PLANNED,
+    Math.floor(getLevelsBeatenCount(progress) / LEVELS_PER_COLORING_PAGE)
   );
+}
+
+/** Levels still to beat before the next coloring page (0 when every page is earned). */
+export function getLevelsToNextColoringPage(progress: PlayerProgress): number {
+  if (getEarnedColoringPages(progress) >= COLORING_PAGES_PLANNED) return 0;
+  const beaten = getLevelsBeatenCount(progress);
+  return LEVELS_PER_COLORING_PAGE - (beaten % LEVELS_PER_COLORING_PAGE);
+}
+
+export function isColoringBookUnlocked(progress: PlayerProgress): boolean {
+  return getEarnedColoringPages(progress) > 0;
 }
 
 export interface AvatarModifiers {
@@ -212,16 +248,21 @@ export function getAvatarGameModifiers(
   return mods;
 }
 
+/**
+ * Spud Tokens for a 1-player win: set by the level (2, 4, 6, 8, 10) plus the
+ * pal's bonus. The first argument is ignored; it is kept so every game can
+ * still call this the same way. Every game pays the same for the same level,
+ * so no single game is the quick way to a new pal.
+ */
 export function calculateLevelTokenReward(
-  baseTokens: number,
+  _baseTokens: number,
   level: number,
   avatarId: AvatarId,
   gameId: MiniGameId
 ): number {
   const safeLevel = Math.min(MAX_GAME_LEVEL, Math.max(1, Math.round(level)));
-  const levelBonus = safeLevel - 1; // Level 1 = +0, Level 5 = +4
   const { bonusTokens } = getAvatarGameModifiers(avatarId, gameId);
-  return Math.max(3, Math.min(16, Math.round(baseTokens) + levelBonus + bonusTokens));
+  return LEVEL_WIN_TOKENS[safeLevel - 1] + bonusTokens;
 }
 
 export function pickRandomizedIds<T>(
