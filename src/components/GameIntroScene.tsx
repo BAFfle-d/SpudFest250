@@ -6,13 +6,14 @@ import { soundManager } from '../utils/sound';
 import { speakText, stopSpeaking } from '../utils/speech';
 import { AvatarArtwork } from './artwork/AvatarArtwork';
 import { NpcArtwork } from './artwork/NpcArtwork';
+import { asset } from '../utils/asset';
 
 /** Book pages that set the scene for games played in the same place as the book. */
 const GAME_SCENE_ART: Partial<Record<MiniGameId, { src: string; alt: string }>> = {
-  town_cleanup: { src: '/assets/book/town-hall.webp', alt: 'Town Hall in Robotater Town' },
-  spud_toss: { src: '/assets/book/scene-chippy-town-hall.webp', alt: 'Chippy outside Town Hall' },
-  boat_race: { src: '/assets/book/scene-tot-dock.webp', alt: 'Tot by the dock on The Bay' },
-  balloon_flap: { src: '/assets/book/scene-tot-dock.webp', alt: 'Tot by the dock on The Bay' },
+  town_cleanup: { src: asset('/assets/book/town-hall.webp'), alt: 'Town Hall in Robotater Town' },
+  spud_toss: { src: asset('/assets/book/scene-chippy-town-hall.webp'), alt: 'Chippy outside Town Hall' },
+  boat_race: { src: asset('/assets/book/scene-tot-dock.webp'), alt: 'Tot by the dock on The Bay' },
+  balloon_flap: { src: asset('/assets/book/scene-tot-dock.webp'), alt: 'Tot by the dock on The Bay' },
 };
 
 interface GameIntroSceneProps {

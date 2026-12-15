@@ -10,6 +10,7 @@ import {
 import type { CustomSpritesMap, MiniGameDef, MiniGameId } from '../types/arcade';
 import { soundManager } from '../utils/sound';
 import { NpcArtwork } from './artwork/NpcArtwork';
+import { asset } from '../utils/asset';
 
 interface TownMapHubProps {
   customSprites: CustomSpritesMap;
@@ -104,7 +105,7 @@ export const TownMapHub: React.FC<TownMapHubProps> = ({
         <div className="relative bg-white ink-border ink-shadow rounded-3xl overflow-hidden">
           <div className="relative w-full h-48 sm:h-56 md:h-[520px] bg-white">
             <img
-              src={customSprites.town_map ?? '/assets/book/town-map.webp'}
+              src={customSprites.town_map ?? asset('/assets/book/town-map.webp')}
               alt="Official Robotater Town Map"
               referrerPolicy="no-referrer"
               className={`w-full h-full object-cover transition-[filter] duration-200 ${

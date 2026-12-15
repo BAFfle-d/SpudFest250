@@ -1,5 +1,6 @@
 import React from 'react';
 import type { CustomSpritesMap, NpcId } from '../../types/arcade';
+import { asset } from '../../utils/asset';
 
 interface NpcArtworkProps {
   npcId: NpcId;
@@ -11,27 +12,27 @@ const INK = '#111827';
 
 const OFFICIAL_NPC_ART: Partial<Record<NpcId, { src: string; alt: string }>> = {
   tot: {
-    src: '/assets/book/tot.webp',
+    src: asset('/assets/book/tot.webp'),
     alt: 'Tot the Potato Bot',
   },
   chippy: {
-    src: '/assets/book/chippy.webp',
+    src: asset('/assets/book/chippy.webp'),
     alt: 'Chippy the Third',
   },
   captain: {
-    src: '/assets/book/captain.webp',
+    src: asset('/assets/book/captain.webp'),
     alt: 'Captain P. Au Gratin',
   },
   mayor: {
-    src: '/assets/book/mayor.webp',
+    src: asset('/assets/book/mayor.webp'),
     alt: 'The Mayor of Robotater Town',
   },
   badgers: {
-    src: '/assets/book/badgers.webp',
+    src: asset('/assets/book/badgers.webp'),
     alt: 'Mr. and Mrs. Badger',
   },
   owl: {
-    src: '/assets/book/owl.webp',
+    src: asset('/assets/book/owl.webp'),
     alt: 'The Owl',
   },
 };
