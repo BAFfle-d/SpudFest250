@@ -6,6 +6,9 @@ import {defineConfig} from 'vite';
 
 export default defineConfig(() => {
   return {
+    // "/" by default. scripts/build-for-site.mjs sets SPUDFEST_BASE to build the
+    // copy that lives at /play/spudfest/ on friendlyrobots.online.
+    base: process.env.SPUDFEST_BASE || '/',
     plugins: [
       react(),
       tailwindcss(),

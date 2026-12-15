@@ -1,5 +1,5 @@
 import React from 'react';
-import { Settings, Volume2, VolumeX } from 'lucide-react';
+import { ArrowLeft, Settings, Volume2, VolumeX } from 'lucide-react';
 import { getAvatarById } from '../data/arcadeData';
 import type { AvatarId, CustomSpritesMap } from '../types/arcade';
 import { soundManager } from '../utils/sound';
@@ -30,6 +30,8 @@ export const TopNavBar: React.FC<TopNavBarProps> = ({
   currentView,
 }) => {
   const avatar = getAvatarById(selectedAvatar);
+  // Set only when the arcade is built into a bigger site (see scripts/build-for-site.mjs).
+  const homeUrl = import.meta.env?.VITE_HOME_URL as string | undefined;
 
   return (
     <header className="w-full bg-white border-b-4 border-gray-900 px-2.5 sm:px-6 py-2 flex items-center justify-between gap-1.5 sm:gap-4 sticky top-0 z-30">
@@ -59,6 +61,20 @@ export const TopNavBar: React.FC<TopNavBarProps> = ({
 
       {/* Center / Right Controls */}
       <div className="flex items-center gap-1.5 sm:gap-3 shrink-0">
+        {homeUrl && (
+          <a
+            href={homeUrl}
+            className="ink-btn bg-white hover:bg-yellow-100 rounded-xl px-2 sm:px-3 py-1.5 flex items-center gap-1 whitespace-nowrap"
+            aria-label="Back to more Friendly Robots games"
+            title="More games"
+            data-testid="more-games-link"
+          >
+            <ArrowLeft className="w-4 h-4 sm:w-5 sm:h-5 text-gray-900 shrink-0" />
+            <span className="hidden md:inline font-display font-bold text-sm text-gray-900">
+              More games
+            </span>
+          </a>
+        )}
         {/* Token Counter */}
         <div
           className="flex items-center gap-1 bg-yellow-100 ink-border-sm rounded-xl px-2 sm:px-3 py-1 sm:py-1.5"

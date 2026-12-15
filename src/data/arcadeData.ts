@@ -6,6 +6,7 @@ import type {
   NpcDef,
   NpcId,
 } from '../types/arcade';
+import { asset } from '../utils/asset';
 
 export const MAX_GAME_LEVEL = 5;
 export const PRIZE_REQUIRED_MASTERED_GAMES = 4;
@@ -260,19 +261,19 @@ export const AVATARS: AvatarDef[] = [
 
 /** Book-style art for each pal (Barry's drawings). Custom uploads still win. */
 export const OFFICIAL_AVATAR_ART: Record<AvatarId, string> = {
-  potato_chef: '/assets/pals/potato-chef.webp',
-  potato_kid: '/assets/pals/potato-kid.webp',
-  potato_market: '/assets/pals/potato-market.webp',
-  potato_councillor: '/assets/pals/potato-councillor.webp',
-  critter_chipmunk: '/assets/pals/critter-chipmunk.webp',
-  critter_fox: '/assets/pals/critter-fox.webp',
-  critter_kangaroo: '/assets/pals/critter-kangaroo.webp',
-  classic_bipedal: '/assets/pals/robot-walker.webp',
-  classic_wheeled: '/assets/pals/robot-rover.webp',
-  classic_hover: '/assets/pals/robot-hover.webp',
-  pirate_crew: '/assets/pals/pirate-crew.webp',
-  pirate_cook: '/assets/pals/pirate-cook.webp',
-  pirate_first_matey: '/assets/pals/pirate-first-matey.webp',
+  potato_chef: asset('/assets/pals/potato-chef.webp'),
+  potato_kid: asset('/assets/pals/potato-kid.webp'),
+  potato_market: asset('/assets/pals/potato-market.webp'),
+  potato_councillor: asset('/assets/pals/potato-councillor.webp'),
+  critter_chipmunk: asset('/assets/pals/critter-chipmunk.webp'),
+  critter_fox: asset('/assets/pals/critter-fox.webp'),
+  critter_kangaroo: asset('/assets/pals/critter-kangaroo.webp'),
+  classic_bipedal: asset('/assets/pals/robot-walker.webp'),
+  classic_wheeled: asset('/assets/pals/robot-rover.webp'),
+  classic_hover: asset('/assets/pals/robot-hover.webp'),
+  pirate_crew: asset('/assets/pals/pirate-crew.webp'),
+  pirate_cook: asset('/assets/pals/pirate-cook.webp'),
+  pirate_first_matey: asset('/assets/pals/pirate-first-matey.webp'),
 };
 
 export function getAvatarImageSrc(
