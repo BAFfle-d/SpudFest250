@@ -153,13 +153,16 @@ export function getAvatarGameModifiers(
   };
 
   switch (avatarId) {
-    case 'potato_bipedal':
+    case 'potato_chef':
       if (gameId === 'spud_diner') mods.bonusTokens = 2;
       break;
-    case 'potato_wheeled':
+    case 'potato_kid':
       if (gameId === 'town_cleanup') mods.speedMultiplier = 1.2;
       break;
-    case 'potato_hover':
+    case 'potato_market':
+      if (gameId === 'count_taters') mods.bonusTokens = 2;
+      break;
+    case 'potato_councillor':
       mods.bonusTokens = 2;
       if (gameId === 'town_cleanup') mods.speedMultiplier = 1.3;
       break;
@@ -175,7 +178,7 @@ export function getAvatarGameModifiers(
         mods.bonusTokens = 1;
       }
       break;
-    case 'critter_rabbit':
+    case 'critter_kangaroo':
       mods.bonusTokens = 2;
       if (gameId === 'i_spy') mods.hitRadiusBonus = 10;
       break;
@@ -188,13 +191,13 @@ export function getAvatarGameModifiers(
         mods.hitRadiusBonus = 8;
       }
       break;
-    case 'classic_drone':
+    case 'classic_hover':
       mods.bonusTokens = 2;
       if (gameId === 'boat_race' || gameId === 'town_cleanup') {
         mods.hitRadiusBonus = 14;
       }
       break;
-    case 'pirate_deckhand':
+    case 'pirate_crew':
       if (gameId === 'boat_race') mods.speedMultiplier = 1.15;
       break;
     case 'pirate_cook':

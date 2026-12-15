@@ -1,4 +1,4 @@
-# Art still needed for SpudFest
+# SpudFest art
 
 The game draws simple stand-in pictures until these arrive. Drop finished files
 in `public/assets/book/` with the names below and they can be wired in.
@@ -12,17 +12,15 @@ The Mayor, the Badgers, the Owl and Captain P. Au Gratin arrived on Dec 15
 and are in the game (`public/assets/book/`, full-size copies in
 `public/assets/originals/`). With Tot and Chippy, every game host now has book art.
 
-## Pal sprites (the kid's character): still needed
+## Pal sprites: done
 
-4 families, 3 pals each. Same pose for all 12 (standing, facing forward),
-so they line up on the tic-tac-toe board and the picker. 512 x 512 each.
+All 13 pals arrived on Dec 15 and are in the game (`public/assets/pals/`,
+full-size copies in `public/assets/originals/`). Tier order, first pal is the starter:
 
-- Potato Bots: `potato-bot.png`, `roller-bot.png`, `hover-bot.png`
-- Woodland Critters: `fox.png`, `chipmunk.png`, `rabbit.png`
-- Classic Robots: `classic-bot.png`, `track-bot.png`, `drone-bot.png`
-- Pirate Crew: `pirate-deckhand.png`, `ship-cook.png`, `first-matey.png`
-
-Start with the first pal in each family (the 4 starters).
+- Potato Bots: Chef Bot (girl chef), Spud Kid, Market Bot, Potatopops Councillor
+- Woodland Critters: Chipmunk, Fox, Kangaroo
+- Classic Robots: Classic Bot (walker), Rover Bot (six wheels), Hover Bot
+- Pirate Crew: Crew Member, Ship's Cook, First Matey
 
 ## Nice to have: scene pages for the game intros
 

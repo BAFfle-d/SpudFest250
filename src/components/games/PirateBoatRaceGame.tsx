@@ -5,6 +5,7 @@ import {
   getAvatarGameModifiers,
 } from '../../game/arcadeLogic';
 import type { AvatarId, CustomSpritesMap, MiniGameDef, PlayMode } from '../../types/arcade';
+import { getAvatarImageSrc } from '../../data/arcadeData';
 import { soundManager } from '../../utils/sound';
 import { useCustomImage } from '../../utils/useCustomImage';
 import { GameShell } from '../GameShell';
@@ -35,10 +36,11 @@ export const PirateBoatRaceGame: React.FC<PirateBoatRaceGameProps> = ({
   onNextLevel,
 }) => {
   const canvasRef = useRef<HTMLCanvasElement | null>(null);
-  const avatarImg = useCustomImage(customSprites[selectedAvatar]);
+  const avatarImg = useCustomImage(getAvatarImageSrc(selectedAvatar, customSprites));
   const isTwoPlayer = playMode === '2p';
   const p2Avatar: AvatarId =
-    selectedAvatar === 'pirate_deckhand' ? 'pirate_first_matey' : 'pirate_deckhand';
+    selectedAvatar === 'pirate_crew' ? 'pirate_first_matey' : 'pirate_crew';
+  const p2Img = useCustomImage(getAvatarImageSrc(p2Avatar, customSprites));
   const mods = getAvatarGameModifiers(selectedAvatar, 'boat_race');
 
   const [coins, setCoins] = useState(0);
@@ -358,7 +360,7 @@ export const PirateBoatRaceGame: React.FC<PirateBoatRaceGameProps> = ({
             -18,
             -10,
             44,
-            avatar === selectedAvatar ? avatarImg : null
+            avatar === selectedAvatar ? avatarImg : avatar === p2Avatar ? p2Img : null
           );
         }
         if (label) {
@@ -397,6 +399,7 @@ export const PirateBoatRaceGame: React.FC<PirateBoatRaceGameProps> = ({
     p2Avatar,
     selectedAvatar,
     avatarImg,
+    p2Img,
     onComplete,
   ]);
 

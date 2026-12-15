@@ -5,6 +5,7 @@ import {
   getAvatarGameModifiers,
 } from '../../game/arcadeLogic';
 import type { AvatarId, CustomSpritesMap, MiniGameDef } from '../../types/arcade';
+import { getAvatarImageSrc } from '../../data/arcadeData';
 import { soundManager } from '../../utils/sound';
 import { useCustomImage } from '../../utils/useCustomImage';
 import { GameShell } from '../GameShell';
@@ -41,7 +42,7 @@ export const SpudTossGame: React.FC<SpudTossGameProps> = ({
   onNextLevel,
 }) => {
   const canvasRef = useRef<HTMLCanvasElement | null>(null);
-  const avatarImg = useCustomImage(customSprites[selectedAvatar]);
+  const avatarImg = useCustomImage(getAvatarImageSrc(selectedAvatar, customSprites));
   const mods = getAvatarGameModifiers(selectedAvatar, 'spud_toss');
 
   // Level 1 is one tap: tap anywhere (or the big button) and the spud always

@@ -12,10 +12,10 @@ export const PRIZE_REQUIRED_MASTERED_GAMES = 4;
 
 // Start with exactly ONE character from each of the 4 categories, then build up!
 export const STARTER_AVATAR_IDS: AvatarId[] = [
-  'potato_bipedal',
-  'critter_fox',
+  'potato_chef',
+  'critter_chipmunk',
   'classic_bipedal',
-  'pirate_deckhand',
+  'pirate_crew',
 ];
 
 export const AVATAR_TRACKS: AvatarTrackDef[] = [
@@ -49,113 +49,132 @@ export const AVATAR_TRACKS: AvatarTrackDef[] = [
   },
 ];
 
+/**
+ * Pals, in tier order inside each family: the first is the starter, and
+ * beating every game with a pal unlocks the next one. Potato Bots have 4.
+ */
 export const AVATARS: AvatarDef[] = [
-  // Track 1: Potato Bots
+  // Family 1: Potato Bots
   {
-    id: 'potato_bipedal',
+    id: 'potato_chef',
     trackId: 'potato_bots',
-    name: 'Potato Bot',
-    shortName: 'Potato Bot',
+    name: 'Chef Potato Bot',
+    shortName: 'Chef Bot',
     tier: 'starter',
-    description: 'Bouncy yellow spud robot with a glowing cyan digital smile.',
+    description: 'Pink polka-dot apron, a big bow and a chef hat. Ready to cook!',
     perk: {
       bestGame: 'spud_diner',
       badge: 'Best at Spud Diner',
-      description: 'Quick-steps behind the counter for +2 bonus Spud Tokens in Spud Diner!',
+      description: 'A real chef: +2 bonus Spud Tokens in Spud Diner!',
     },
-    accentColor: '#FACC15',
-    bgColor: '#FEF9C3',
+    accentColor: '#EC4899',
+    bgColor: '#FCE7F3',
   },
   {
-    id: 'potato_wheeled',
+    id: 'potato_kid',
     trackId: 'potato_bots',
-    name: 'Wheeled Potato Bot',
-    shortName: 'Roller Bot',
+    name: 'Kid Potato Bot',
+    shortName: 'Spud Kid',
     tier: 'upgrade',
-    description: 'Zips around Robotater Town on colorful speedy wheels.',
+    description: 'Blue cap, comfy hoodie and a backpack full of snacks.',
     perk: {
       bestGame: 'town_cleanup',
       badge: 'Best at Cleanup',
-      description: 'Rolls 20% faster around Town Hall in Robotater Town Cleanup!',
+      description: 'Scoots 20% faster in Robotater Town Cleanup!',
     },
-    accentColor: '#F59E0B',
+    accentColor: '#3B82F6',
+    bgColor: '#DBEAFE',
+  },
+  {
+    id: 'potato_market',
+    trackId: 'potato_bots',
+    name: 'Market Potato Bot',
+    shortName: 'Market Bot',
+    tier: 'upgrade',
+    description: 'Brown cap, mustache and an apron with a notepad and pencil.',
+    perk: {
+      bestGame: 'count_taters',
+      badge: 'Best at Counting',
+      description: 'Counts the stock all day: +2 bonus Spud Tokens in Count the Taters!',
+    },
+    accentColor: '#92400E',
     bgColor: '#FEF3C7',
   },
   {
-    id: 'potato_hover',
+    id: 'potato_councillor',
     trackId: 'potato_bots',
-    name: 'Hover Potato Bot',
-    shortName: 'Hover Bot',
+    name: 'Potatopops Councillor',
+    shortName: 'Councillor',
     tier: 'upgrade',
-    description: 'Zooms above the spud fields with turbo propeller boosters!',
+    description: 'Purple and gold coat, a fancy hat and a shiny monocle.',
     perk: {
       bestGame: 'all',
-      badge: 'Pro Hover Boost',
-      description: 'Zips 30% faster in Cleanup + earns +2 bonus Spud Tokens in every game!',
+      badge: 'Town Leader',
+      description: '+2 bonus Spud Tokens in every game, and 30% faster in Cleanup!',
     },
     accentColor: '#9333EA',
     bgColor: '#F3E8FF',
   },
 
-  // Track 2: Woodland Critters
-  {
-    id: 'critter_fox',
-    trackId: 'woodland_critters',
-    name: 'Friendly Fox',
-    shortName: 'Fox',
-    tier: 'starter',
-    description: 'Clever woodland animal from The Great Tree with sharp eyes.',
-    perk: {
-      bestGame: 'i_spy',
-      badge: 'Best at I Spy',
-      description: 'Sharp fox eyes give a wider tap zone & +2 bonus tokens in I Spy!',
-    },
-    accentColor: '#F97316',
-    bgColor: '#FFEDD5',
-  },
+  // Family 2: Woodland Critters
   {
     id: 'critter_chipmunk',
     trackId: 'woodland_critters',
     name: 'Cheerful Chipmunk',
     shortName: 'Chipmunk',
-    tier: 'upgrade',
-    description: 'Fast little gatherer with rosy cheeks and big stripes.',
+    tier: 'starter',
+    description: 'Red cap, blue vest and a big bushy tail.',
     perk: {
       bestGame: 'town_cleanup',
       badge: 'Best at Cleanup',
-      description: 'Wide sweep radius picks up leaves & bolts faster + +1 token!',
+      description: 'Wide sweep picks up leaves and bolts faster, plus +1 token!',
     },
     accentColor: '#D97706',
     bgColor: '#FEF3C7',
   },
   {
-    id: 'critter_rabbit',
+    id: 'critter_fox',
     trackId: 'woodland_critters',
-    name: 'Bouncy Rabbit',
-    shortName: 'Rabbit',
+    name: 'Friendly Fox',
+    shortName: 'Fox',
     tier: 'upgrade',
-    description: 'Super springy ears and high-jumping lucky paws!',
+    description: 'Green vest, red scarf and a handy satchel.',
+    perk: {
+      bestGame: 'i_spy',
+      badge: 'Best at I Spy',
+      description: 'Sharp fox eyes give a bigger tap zone and +2 bonus tokens in I Spy!',
+    },
+    accentColor: '#F97316',
+    bgColor: '#FFEDD5',
+  },
+  {
+    id: 'critter_kangaroo',
+    trackId: 'woodland_critters',
+    name: 'Adventure Kangaroo',
+    shortName: 'Kangaroo',
+    tier: 'upgrade',
+    description: 'Goggles, a purple scarf and a backpack for big hops.',
     perk: {
       bestGame: 'all',
-      badge: 'Pro Lucky Ears',
-      description: 'Spots hidden sparkles in I Spy & earns +2 bonus Spud Tokens anywhere!',
+      badge: 'Pro Big Hops',
+      description: 'Spots hidden things in I Spy and earns +2 bonus Spud Tokens anywhere!',
     },
-    accentColor: '#EC4899',
-    bgColor: '#FCE7F3',
+    accentColor: '#7C3AED',
+    bgColor: '#EDE9FE',
   },
 
-  // Track 3: Classic Robots (from Robotown)
+  // Family 3: Classic Robots (from Robotown)
   {
     id: 'classic_bipedal',
     trackId: 'classic_robots',
     name: 'Classic Robot',
     shortName: 'Classic Bot',
     tier: 'starter',
-    description: 'Polite steel pal visiting down the road from Robotown.',
+    description: 'Blue and white walking pal from Robotown, always waving hello.',
     perk: {
       bestGame: 'tic_tac_toe',
       badge: 'Best at Tic-Tac-Toe',
-      description: 'Robotown logic processor awards +2 bonus tokens in Tic-Tac-Toe!',
+      description: 'Robotown logic awards +2 bonus tokens in Tic-Tac-Toe!',
     },
     accentColor: '#3B82F6',
     bgColor: '#DBEAFE',
@@ -163,42 +182,42 @@ export const AVATARS: AvatarDef[] = [
   {
     id: 'classic_wheeled',
     trackId: 'classic_robots',
-    name: 'Wheeled Classic Bot',
-    shortName: 'Track Bot',
+    name: 'Rover Robot',
+    shortName: 'Rover Bot',
     tier: 'upgrade',
-    description: 'Steady rolling robot from Robotown with spinning gears.',
+    description: 'Six sturdy wheels, a satchel and rolled-up maps.',
     perk: {
       bestGame: 'spud_toss',
       badge: 'Best at Spud Toss',
-      description: 'Steady aim slows Quick Toss meter & widens the target hole!',
+      description: 'Steady aim slows the toss meter and widens the target hole!',
     },
-    accentColor: '#06B6D4',
-    bgColor: '#CFFAFE',
+    accentColor: '#EAB308',
+    bgColor: '#FEF9C3',
   },
   {
-    id: 'classic_drone',
+    id: 'classic_hover',
     trackId: 'classic_robots',
-    name: 'Flying Drone Bot',
-    shortName: 'Drone Bot',
+    name: 'Hover Robot',
+    shortName: 'Hover Bot',
     tier: 'upgrade',
-    description: 'Gleaming sky-scout upgrade with twin rotor blades!',
+    description: 'Floats just above the ground on glowing rings.',
     perk: {
       bestGame: 'all',
-      badge: 'Pro Rotor Magnet',
-      description: 'Wide pickup magnet in Boat Race & Cleanup + +2 bonus tokens!',
+      badge: 'Pro Hover Rings',
+      description: 'Wide pickup in Boat Race and Cleanup, plus +2 bonus tokens!',
     },
-    accentColor: '#6366F1',
-    bgColor: '#E0E7FF',
+    accentColor: '#F97316',
+    bgColor: '#FFEDD5',
   },
 
-  // Track 4: Pirate Crew
+  // Family 4: Pirate Crew
   {
-    id: 'pirate_deckhand',
+    id: 'pirate_crew',
     trackId: 'pirate_crew',
-    name: 'Pirate Deckhand',
-    shortName: 'Pirate',
+    name: 'Pirate Crew Member',
+    shortName: 'Crew Member',
     tier: 'starter',
-    description: 'Polka-dot bandana, striped vest, and big bay spirit!',
+    description: 'Striped bandana, brown vest and big bay spirit!',
     perk: {
       bestGame: 'boat_race',
       badge: 'Best at Boat Race',
@@ -210,14 +229,14 @@ export const AVATARS: AvatarDef[] = [
   {
     id: 'pirate_cook',
     trackId: 'pirate_crew',
-    name: 'Pirate Ship Cook',
+    name: "Pirate Ship's Cook",
     shortName: 'Ship Cook',
     tier: 'upgrade',
-    description: 'Puffy chef hat, wooden spoon, and world-famous spud stew.',
+    description: 'Chef hat, wooden spoon and a pot of world-famous spud stew.',
     perk: {
       bestGame: 'spud_diner',
       badge: 'Best at Spud Diner',
-      description: 'Master galley cook earns +2 bonus tokens in Spud Diner & Spud Toss!',
+      description: 'Master galley cook earns +2 bonus tokens in Spud Diner and Spud Toss!',
     },
     accentColor: '#10B981',
     bgColor: '#D1FAE5',
@@ -228,16 +247,40 @@ export const AVATARS: AvatarDef[] = [
     name: 'First Matey',
     shortName: 'First Matey',
     tier: 'upgrade',
-    description: 'Fancy captain coat and shiny golden spyglass telescope!',
+    description: 'Eyepatch, a hook and a purple coat. Second only to the Captain!',
     perk: {
       bestGame: 'all',
-      badge: "Pro Captain's Spyglass",
+      badge: 'Pro First Matey',
       description: 'Double-lucky treasure hunter: +2 bonus Spud Tokens in every game!',
     },
     accentColor: '#9333EA',
     bgColor: '#F3E8FF',
   },
 ];
+
+/** Book-style art for each pal (Barry's drawings). Custom uploads still win. */
+export const OFFICIAL_AVATAR_ART: Record<AvatarId, string> = {
+  potato_chef: '/assets/pals/potato-chef.webp',
+  potato_kid: '/assets/pals/potato-kid.webp',
+  potato_market: '/assets/pals/potato-market.webp',
+  potato_councillor: '/assets/pals/potato-councillor.webp',
+  critter_chipmunk: '/assets/pals/critter-chipmunk.webp',
+  critter_fox: '/assets/pals/critter-fox.webp',
+  critter_kangaroo: '/assets/pals/critter-kangaroo.webp',
+  classic_bipedal: '/assets/pals/robot-walker.webp',
+  classic_wheeled: '/assets/pals/robot-rover.webp',
+  classic_hover: '/assets/pals/robot-hover.webp',
+  pirate_crew: '/assets/pals/pirate-crew.webp',
+  pirate_cook: '/assets/pals/pirate-cook.webp',
+  pirate_first_matey: '/assets/pals/pirate-first-matey.webp',
+};
+
+export function getAvatarImageSrc(
+  avatarId: AvatarId,
+  customSprites?: Partial<Record<string, string>>
+): string {
+  return customSprites?.[avatarId] ?? OFFICIAL_AVATAR_ART[avatarId];
+}
 
 export const NPCS: Record<NpcId, NpcDef> = {
   tot: {

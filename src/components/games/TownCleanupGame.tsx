@@ -7,6 +7,7 @@ import {
   resolvePushableRocks,
 } from '../../game/arcadeLogic';
 import type { AvatarId, CustomSpritesMap, MiniGameDef } from '../../types/arcade';
+import { getAvatarImageSrc } from '../../data/arcadeData';
 import { soundManager } from '../../utils/sound';
 import { useCustomImage } from '../../utils/useCustomImage';
 import { GameShell } from '../GameShell';
@@ -134,7 +135,7 @@ export const TownCleanupGame: React.FC<TownCleanupGameProps> = ({
   onNextLevel,
 }) => {
   const canvasRef = useRef<HTMLCanvasElement | null>(null);
-  const avatarImg = useCustomImage(customSprites[selectedAvatar]);
+  const avatarImg = useCustomImage(getAvatarImageSrc(selectedAvatar, customSprites));
   const mods = getAvatarGameModifiers(selectedAvatar, 'town_cleanup');
   const tapMode = level <= 2;
 

@@ -39,33 +39,33 @@ import { MINI_GAMES } from '../data/arcadeData';
 test('starts with 1 starter per family and unlocks the next tier by beating every game', () => {
   const base = getDefaultProgress();
   assert.equal(base.unlockedAvatars.length, 4);
-  assert.equal(canUnlockAvatar(base, 'potato_wheeled'), false);
-  assert.equal(unlockAvatar(base, 'potato_wheeled').ok, false);
+  assert.equal(canUnlockAvatar(base, 'potato_kid'), false);
+  assert.equal(unlockAvatar(base, 'potato_kid').ok, false);
   // Tier 3 never skips tier 2
-  assert.equal(canUnlockAvatar(base, 'potato_hover'), false);
+  assert.equal(canUnlockAvatar(base, 'potato_councillor'), false);
 
   let progress = base;
   const ids = MINI_GAMES.map((g) => g.id);
   for (const id of ids.slice(0, ids.length - 1)) {
     progress = incrementGameCompleted(progress, id, 5, 1);
   }
-  assert.equal(getTierUnlockStatus(progress, 'potato_wheeled').beaten, ids.length - 1);
-  assert.equal(canUnlockAvatar(progress, 'potato_wheeled'), false);
+  assert.equal(getTierUnlockStatus(progress, 'potato_kid').beaten, ids.length - 1);
+  assert.equal(canUnlockAvatar(progress, 'potato_kid'), false);
 
   // A loss or a 2-player match gives tokens but no pass
   const lost = incrementGameCompleted(progress, ids[ids.length - 1], 3, 1, false);
-  assert.equal(canUnlockAvatar(lost, 'potato_wheeled'), false);
+  assert.equal(canUnlockAvatar(lost, 'potato_kid'), false);
 
   progress = incrementGameCompleted(progress, ids[ids.length - 1], 5, 1);
-  assert.equal(canUnlockAvatar(progress, 'potato_wheeled'), true);
-  assert.equal(canUnlockAvatar(progress, 'potato_hover'), false);
+  assert.equal(canUnlockAvatar(progress, 'potato_kid'), true);
+  assert.equal(canUnlockAvatar(progress, 'potato_councillor'), false);
 
   const earned = applyEarnedTierUnlocks(progress);
-  assert.deepEqual(earned.newlyUnlocked, ['potato_wheeled']);
-  assert.ok(earned.progress.unlockedAvatars.includes('potato_wheeled'));
+  assert.deepEqual(earned.newlyUnlocked, ['potato_kid']);
+  assert.ok(earned.progress.unlockedAvatars.includes('potato_kid'));
   // Unlocking costs no tokens; the new pal starts fresh
-  assert.equal(getCharacterProgress(earned.progress, 'potato_bipedal').tokens, 5 * ids.length);
-  assert.equal(getCharacterProgress(earned.progress, 'potato_wheeled').tokens, 0);
+  assert.equal(getCharacterProgress(earned.progress, 'potato_chef').tokens, 5 * ids.length);
+  assert.equal(getCharacterProgress(earned.progress, 'potato_kid').tokens, 0);
   // Other families are untouched
   assert.equal(earned.progress.unlockedAvatars.includes('pirate_cook'), false);
 });
@@ -73,8 +73,8 @@ test('starts with 1 starter per family and unlocks the next tier by beating ever
 test('switching characters starts new character at 0 while keeping previous character progress intact', () => {
   let progress = getDefaultProgress();
   progress = incrementGameCompleted(progress, 'i_spy', 10, 3);
-  assert.equal(getCharacterProgress(progress, 'potato_bipedal').tokens, 10);
-  assert.equal(getCharacterProgress(progress, 'potato_bipedal').levelsCompleted.i_spy, 3);
+  assert.equal(getCharacterProgress(progress, 'potato_chef').tokens, 10);
+  assert.equal(getCharacterProgress(progress, 'potato_chef').levelsCompleted.i_spy, 3);
 
   // Switch to Friendly Fox
   progress = { ...progress, selectedAvatar: 'critter_fox' };
@@ -87,7 +87,7 @@ test('switching characters starts new character at 0 while keeping previous char
   assert.equal(getCharacterProgress(progress, 'critter_fox').levelsCompleted.spud_toss, 2);
 
   // Switch back to Potato Bot — keeps all its prior tokens and levels!
-  progress = { ...progress, selectedAvatar: 'potato_bipedal' };
+  progress = { ...progress, selectedAvatar: 'potato_chef' };
   assert.equal(getCharacterProgress(progress).tokens, 10);
   assert.equal(getCharacterProgress(progress).levelsCompleted.i_spy, 3);
   assert.equal(getCharacterProgress(progress).levelsCompleted.spud_toss, undefined);
@@ -115,11 +115,11 @@ test('avatar perks grant game-specific bonuses and higher levels grant more toke
   assert.ok(foxISpy.hitRadiusBonus > 0);
   assert.equal(foxISpy.bonusTokens, 2);
 
-  const deckhandBoat = getAvatarGameModifiers('pirate_deckhand', 'boat_race');
+  const deckhandBoat = getAvatarGameModifiers('pirate_crew', 'boat_race');
   assert.ok(deckhandBoat.speedMultiplier > 1);
 
-  const lvl1 = calculateLevelTokenReward(4, 1, 'potato_bipedal', 'i_spy');
-  const lvl5 = calculateLevelTokenReward(4, 5, 'potato_bipedal', 'i_spy');
+  const lvl1 = calculateLevelTokenReward(4, 1, 'potato_chef', 'i_spy');
+  const lvl5 = calculateLevelTokenReward(4, 5, 'potato_chef', 'i_spy');
   assert.ok(lvl5 > lvl1);
 });
 

@@ -1,16 +1,17 @@
 export type AvatarTrackId = 'potato_bots' | 'woodland_critters' | 'classic_robots' | 'pirate_crew';
 
 export type AvatarId =
-  | 'potato_bipedal'
-  | 'potato_wheeled'
-  | 'potato_hover'
+  | 'potato_chef'
+  | 'potato_kid'
+  | 'potato_market'
+  | 'potato_councillor'
   | 'critter_fox'
   | 'critter_chipmunk'
-  | 'critter_rabbit'
+  | 'critter_kangaroo'
   | 'classic_bipedal'
   | 'classic_wheeled'
-  | 'classic_drone'
-  | 'pirate_deckhand'
+  | 'classic_hover'
+  | 'pirate_crew'
   | 'pirate_cook'
   | 'pirate_first_matey';
 
