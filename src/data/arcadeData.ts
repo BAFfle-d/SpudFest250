@@ -320,7 +320,7 @@ export const MINI_GAMES: MiniGameDef[] = [
     hostId: 'chippy',
     introLine: 'Step right up to The Fields, my dear Robotater! Let me show you how to toss beanbag spuds like a pro!',
     howToPlaySteps: [
-      'Pull back on your spud bag to aim, or tap the Quick Toss meter!',
+      'Level 1: just tap to toss! Later levels: pull back to aim, or tap Quick Toss.',
       'Toss through the floating 2x golden ring to double your points.',
       'Land on the wooden board for 1 pt or right in the hole for 3 pts!',
     ],
@@ -398,9 +398,9 @@ export const MINI_GAMES: MiniGameDef[] = [
     hostId: 'mayor',
     introLine: 'Good day, citizen! Town Hall needs a tidy sweep before the parade! Here is how we keep our streets clean:',
     howToPlaySteps: [
-      'Move around with Arrow keys, WASD, or tap where you want to roll.',
-      'Push gray rocks out of the way to reach tucked-away leaves and bolts!',
-      'Be polite and steer around strolling Robotater families so you keep your bonus time!',
+      'Levels 1 and 2: tap each leaf, bolt and wrapper to clean it up!',
+      'From Level 3, roll around with the arrows or by tapping, and push gray rocks aside.',
+      'Steer around strolling Robotater families to keep your bonus time!',
     ],
     victorySpeech: 'Bravo, proud Robotater! Town Hall sparkles in full color—I declare today Your Day!',
     controlsHint: 'Arrow keys, WASD, or tap! Push rocks & steer past strolling families!',
