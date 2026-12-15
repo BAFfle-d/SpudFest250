@@ -79,3 +79,32 @@
     transition-duration: 0.01ms !important;
   }
 }
+
+/* Storybook intro / exit scenes: characters walk on from each side */
+@keyframes walkInLeft {
+  from { opacity: 0; transform: translateX(-60px) rotate(-6deg); }
+  70% { opacity: 1; transform: translateX(6px) rotate(2deg); }
+  to { opacity: 1; transform: translateX(0) rotate(0); }
+}
+
+@keyframes walkInRight {
+  from { opacity: 0; transform: translateX(60px) rotate(6deg); }
+  70% { opacity: 1; transform: translateX(-6px) rotate(-2deg); }
+  to { opacity: 1; transform: translateX(0) rotate(0); }
+}
+
+@keyframes happyHop {
+  0%, 100% { transform: translateY(0); }
+  40% { transform: translateY(-12px); }
+  60% { transform: translateY(-4px); }
+}
+
+@keyframes softGlow {
+  0%, 100% { box-shadow: 0 4px 0 #111827, 0 0 0 0 rgba(250, 204, 21, 0.9); }
+  50% { box-shadow: 0 4px 0 #111827, 0 0 0 8px rgba(250, 204, 21, 0.45); }
+}
+
+.walk-in-left { animation: walkInLeft 0.7s cubic-bezier(0.16, 1, 0.3, 1) both; }
+.walk-in-right { animation: walkInRight 0.7s 0.15s cubic-bezier(0.16, 1, 0.3, 1) both; }
+.happy-hop { animation: happyHop 0.9s ease-in-out infinite; }
+.hint-glow { animation: softGlow 1s ease-in-out infinite; }

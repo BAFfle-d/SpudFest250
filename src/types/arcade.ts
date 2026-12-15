@@ -50,7 +50,6 @@ export interface AvatarDef {
   name: string;
   shortName: string;
   tier: 'starter' | 'upgrade';
-  cost: number;
   description: string;
   perk: AvatarPerk;
   accentColor: string;

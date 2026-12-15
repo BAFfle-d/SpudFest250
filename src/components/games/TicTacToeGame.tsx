@@ -3,8 +3,10 @@ import {
   type TicTacCell,
   calculateLevelTokenReward,
   checkTicTacToeWinner,
+  isTicTacToePass,
   pickFriendlyBotMove,
 } from '../../game/arcadeLogic';
+import { STARTER_AVATAR_IDS, getAvatarById } from '../../data/arcadeData';
 import type { AvatarId, CustomSpritesMap, MiniGameDef, PlayMode } from '../../types/arcade';
 import { soundManager } from '../../utils/sound';
 import { GameShell } from '../GameShell';
@@ -17,7 +19,7 @@ interface TicTacToeGameProps {
   playMode: PlayMode;
   selectedAvatar: AvatarId;
   customSprites: CustomSpritesMap;
-  onComplete: (tokensEarned: number) => void;
+  onComplete: (tokensEarned: number, passed?: boolean) => void;
   onExit: () => void;
   onNextLevel: () => void;
 }
@@ -39,11 +41,15 @@ export const TicTacToeGame: React.FC<TicTacToeGameProps> = ({
     title: string;
     subtitle: string;
     tokensEarned: number;
+    passed?: boolean;
   } | null>(null);
 
   const isTwoPlayer = playMode === '2p';
-  const friendAvatar: AvatarId =
-    selectedAvatar === 'critter_fox' ? 'potato_wheeled' : 'critter_fox';
+  // Player 2 picks their own pal from the 4 family starters (not Player 1's family).
+  const p1Track = getAvatarById(selectedAvatar).trackId;
+  const p2Options = STARTER_AVATAR_IDS.filter((id) => getAvatarById(id).trackId !== p1Track);
+  const [friendAvatar, setFriendAvatar] = useState<AvatarId>(p2Options[0]);
+  const boardIsEmpty = board.every((c) => c === null);
 
   const resetGame = useCallback(() => {
     setBoard(Array(9).fill(null));
@@ -59,7 +65,7 @@ export const TicTacToeGame: React.FC<TicTacToeGameProps> = ({
   const finishRound = useCallback(
     (winner: 'player' | 'bot' | 'draw', line: number[] | null) => {
       setWinLine(line);
-      const base = winner === 'player' ? 5 : winner === 'draw' ? 4 : 3;
+      const base = isTwoPlayer ? 4 : winner === 'player' ? 5 : winner === 'draw' ? 4 : 3;
       const earned = calculateLevelTokenReward(base, level, selectedAvatar, 'tic_tac_toe');
       if (winner === 'player' || (isTwoPlayer && winner === 'bot')) {
         soundManager.playFanfare();
@@ -77,16 +83,20 @@ export const TicTacToeGame: React.FC<TicTacToeGameProps> = ({
           : winner === 'player'
           ? '3 in a Row! You Win!'
           : winner === 'draw'
-          ? 'Friendly Tie Game!'
-          : 'Nice Try, Robotater!',
+          ? 'A Tie! Great Game!'
+          : 'The Badgers Win This Time!',
         subtitle: isTwoPlayer
           ? 'What a great match between two Robotater friends!'
           : winner === 'player'
-          ? `Mr. & Mrs. Badger cheer for your Level ${level} victory!`
-          : 'Everyone had fun at Badger Burrow!',
+          ? `Mr. & Mrs. Badger cheer for your Level ${level} win!`
+          : winner === 'draw'
+          ? 'A tie counts! The next level is open.'
+          : 'Tap Replay to try again. You can do it!',
         tokensEarned: earned,
+        passed: !isTwoPlayer && isTicTacToePass(winner),
       });
-      onComplete(earned);
+      // 2-player matches give tokens but don't open new levels or pals.
+      onComplete(earned, !isTwoPlayer && isTicTacToePass(winner));
     },
     [isTwoPlayer, level, selectedAvatar, onComplete]
   );
@@ -151,46 +161,65 @@ export const TicTacToeGame: React.FC<TicTacToeGameProps> = ({
       onNextLevel={onNextLevel}
     >
       <div className="p-4 sm:p-8 flex-1 flex flex-col items-center justify-center gap-6 bg-white">
-        {/* Matchup Header */}
-        <div className="flex items-center justify-center gap-4 sm:gap-8">
+        {/* Who is playing: big and obvious so kids know whose turn it is */}
+        <div className="flex items-center justify-center gap-3 sm:gap-6">
           <div
-            className={`flex items-center gap-2 ink-border-sm rounded-2xl px-4 py-2 ${
-              turn === 'player' ? 'bg-yellow-200 scale-105' : 'bg-yellow-50'
+            className={`flex flex-col items-center gap-1 ink-border-sm rounded-2xl px-4 py-2 transition-transform ${
+              turn === 'player' && !victoryData ? 'bg-yellow-200 scale-110 ink-shadow-sm' : 'bg-yellow-50 opacity-70'
             }`}
           >
-            <AvatarArtwork
-              avatarId={selectedAvatar}
-              customSprites={customSprites}
-              className="w-10 h-10"
-            />
+            <AvatarArtwork avatarId={selectedAvatar} customSprites={customSprites} className="w-14 h-14" />
             <span className="font-display font-bold text-base text-gray-900">
               {isTwoPlayer ? 'Player 1' : 'You'}
             </span>
           </div>
           <span className="font-display font-bold text-2xl text-gray-900">VS</span>
           <div
-            className={`flex items-center gap-2 ink-border-sm rounded-2xl px-4 py-2 ${
-              turn === 'bot' ? 'bg-amber-200 scale-105' : 'bg-amber-50'
+            className={`flex flex-col items-center gap-1 ink-border-sm rounded-2xl px-4 py-2 transition-transform ${
+              turn === 'bot' && !victoryData ? 'bg-amber-200 scale-110 ink-shadow-sm' : 'bg-amber-50 opacity-70'
             }`}
           >
             {isTwoPlayer ? (
-              <AvatarArtwork
-                avatarId={friendAvatar}
-                customSprites={customSprites}
-                className="w-10 h-10"
-              />
+              <AvatarArtwork avatarId={friendAvatar} customSprites={customSprites} className="w-14 h-14" />
             ) : (
-              <NpcArtwork
-                npcId="badgers"
-                customSprites={customSprites}
-                className="w-10 h-10"
-              />
+              <NpcArtwork npcId="badgers" customSprites={customSprites} className="w-14 h-14" />
             )}
             <span className="font-display font-bold text-base text-gray-900">
               {isTwoPlayer ? 'Player 2' : 'Badgers'}
             </span>
           </div>
         </div>
+
+        {isTwoPlayer && boardIsEmpty && (
+          <div className="bg-blue-50 ink-border-sm rounded-2xl p-3 flex flex-col items-center gap-2">
+            <span className="font-display font-bold text-base text-gray-900">Player 2, pick your pal!</span>
+            <div className="flex items-center gap-2">
+              {p2Options.map((id) => (
+                <button
+                  key={id}
+                  type="button"
+                  onClick={() => {
+                    soundManager.playPop();
+                    setFriendAvatar(id);
+                  }}
+                  className={`w-16 h-16 rounded-2xl ink-btn p-1.5 cursor-pointer ${
+                    friendAvatar === id ? 'bg-amber-300' : 'bg-white'
+                  }`}
+                  aria-label={`Player 2 plays as ${getAvatarById(id).name}`}
+                  aria-pressed={friendAvatar === id}
+                >
+                  <AvatarArtwork avatarId={id} customSprites={customSprites} className="w-full h-full" />
+                </button>
+              ))}
+            </div>
+          </div>
+        )}
+
+        {isTwoPlayer && !victoryData && (
+          <div className="font-display font-bold text-xl sm:text-2xl text-gray-900 text-center">
+            {turn === 'player' ? 'Player 1, your turn!' : 'Player 2, your turn!'}
+          </div>
+        )}
 
         {/* 3x3 Coloring-Book Ink Grid */}
         <div

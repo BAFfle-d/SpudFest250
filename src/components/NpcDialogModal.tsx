@@ -69,6 +69,40 @@ export const NpcDialogModal: React.FC<NpcDialogModalProps> = ({
 
         {/* Scrollable Host Guidepost Body */}
         <div className="p-4 sm:p-5 space-y-3.5 overflow-y-auto">
+          {/* 1 player or 2 players: first thing you see, so it can't be missed */}
+          {game.supportsTwoPlayer && (
+            <div className="grid grid-cols-2 gap-3" data-testid="player-mode-picker">
+              <button
+                type="button"
+                onClick={() => {
+                  soundManager.playClick();
+                  setPlayMode('1p');
+                }}
+                aria-pressed={playMode === '1p'}
+                className={`ink-btn rounded-2xl px-3 py-3 font-display font-bold text-base sm:text-lg flex flex-col items-center gap-1 cursor-pointer ${
+                  playMode === '1p' ? 'bg-blue-400 text-white' : 'bg-white text-gray-900'
+                }`}
+              >
+                <User className="w-7 h-7" />
+                {game.id === 'tic_tac_toe' ? `Play the ${host.name.includes('Badger') ? 'Badgers' : host.name}` : '1 Player'}
+              </button>
+              <button
+                type="button"
+                onClick={() => {
+                  soundManager.playClick();
+                  setPlayMode('2p');
+                }}
+                aria-pressed={playMode === '2p'}
+                className={`ink-btn rounded-2xl px-3 py-3 font-display font-bold text-base sm:text-lg flex flex-col items-center gap-1 cursor-pointer ${
+                  playMode === '2p' ? 'bg-purple-500 text-white' : 'bg-white text-gray-900'
+                }`}
+              >
+                <Users className="w-7 h-7" />
+                Play a Friend
+              </button>
+            </div>
+          )}
+
           {/* Host Character Guidepost Greeting */}
           <div className="flex flex-col sm:flex-row items-center gap-3.5">
             <div className="flex flex-col items-center shrink-0">
@@ -175,43 +209,6 @@ export const NpcDialogModal: React.FC<NpcDialogModalProps> = ({
               })}
             </div>
           </div>
-
-          {/* Optional 1P vs 2P Friend Mode Switch */}
-          {game.supportsTwoPlayer && (
-            <div className="bg-blue-50 ink-border-sm rounded-2xl p-3 flex items-center justify-between gap-3">
-              <span className="font-display font-bold text-sm text-gray-900">
-                Players:
-              </span>
-              <div className="flex items-center gap-2">
-                <button
-                  type="button"
-                  onClick={() => {
-                    soundManager.playClick();
-                    setPlayMode('1p');
-                  }}
-                  className={`ink-btn rounded-xl px-3 py-1.5 font-display font-bold text-xs flex items-center gap-1 cursor-pointer ${
-                    playMode === '1p' ? 'bg-blue-400 text-white' : 'bg-white text-gray-900'
-                  }`}
-                >
-                  <User className="w-3.5 h-3.5" />
-                  1 Player
-                </button>
-                <button
-                  type="button"
-                  onClick={() => {
-                    soundManager.playClick();
-                    setPlayMode('2p');
-                  }}
-                  className={`ink-btn rounded-xl px-3 py-1.5 font-display font-bold text-xs flex items-center gap-1 cursor-pointer ${
-                    playMode === '2p' ? 'bg-purple-500 text-white' : 'bg-white text-gray-900'
-                  }`}
-                >
-                  <Users className="w-3.5 h-3.5" />
-                  2P Friend Mode
-                </button>
-              </div>
-            </div>
-          )}
 
           {/* Big Green PLAY Button */}
           <div className="flex items-center gap-3 pt-1">

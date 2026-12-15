@@ -7,8 +7,6 @@ import type {
   NpcId,
 } from '../types/arcade';
 
-export const TIER2_AVATAR_COST = 10;
-export const UPGRADE_AVATAR_COST = 15;
 export const MAX_GAME_LEVEL = 5;
 export const PRIZE_REQUIRED_MASTERED_GAMES = 4;
 
@@ -59,7 +57,6 @@ export const AVATARS: AvatarDef[] = [
     name: 'Potato Bot',
     shortName: 'Potato Bot',
     tier: 'starter',
-    cost: 0,
     description: 'Bouncy yellow spud robot with a glowing cyan digital smile.',
     perk: {
       bestGame: 'spud_diner',
@@ -75,7 +72,6 @@ export const AVATARS: AvatarDef[] = [
     name: 'Wheeled Potato Bot',
     shortName: 'Roller Bot',
     tier: 'upgrade',
-    cost: TIER2_AVATAR_COST,
     description: 'Zips around Robotater Town on colorful speedy wheels.',
     perk: {
       bestGame: 'town_cleanup',
@@ -91,7 +87,6 @@ export const AVATARS: AvatarDef[] = [
     name: 'Hover Potato Bot',
     shortName: 'Hover Bot',
     tier: 'upgrade',
-    cost: UPGRADE_AVATAR_COST,
     description: 'Zooms above the spud fields with turbo propeller boosters!',
     perk: {
       bestGame: 'all',
@@ -109,7 +104,6 @@ export const AVATARS: AvatarDef[] = [
     name: 'Friendly Fox',
     shortName: 'Fox',
     tier: 'starter',
-    cost: 0,
     description: 'Clever woodland animal from The Great Tree with sharp eyes.',
     perk: {
       bestGame: 'i_spy',
@@ -125,7 +119,6 @@ export const AVATARS: AvatarDef[] = [
     name: 'Cheerful Chipmunk',
     shortName: 'Chipmunk',
     tier: 'upgrade',
-    cost: TIER2_AVATAR_COST,
     description: 'Fast little gatherer with rosy cheeks and big stripes.',
     perk: {
       bestGame: 'town_cleanup',
@@ -141,7 +134,6 @@ export const AVATARS: AvatarDef[] = [
     name: 'Bouncy Rabbit',
     shortName: 'Rabbit',
     tier: 'upgrade',
-    cost: UPGRADE_AVATAR_COST,
     description: 'Super springy ears and high-jumping lucky paws!',
     perk: {
       bestGame: 'all',
@@ -159,7 +151,6 @@ export const AVATARS: AvatarDef[] = [
     name: 'Classic Robot',
     shortName: 'Classic Bot',
     tier: 'starter',
-    cost: 0,
     description: 'Polite steel pal visiting down the road from Robotown.',
     perk: {
       bestGame: 'tic_tac_toe',
@@ -175,7 +166,6 @@ export const AVATARS: AvatarDef[] = [
     name: 'Wheeled Classic Bot',
     shortName: 'Track Bot',
     tier: 'upgrade',
-    cost: TIER2_AVATAR_COST,
     description: 'Steady rolling robot from Robotown with spinning gears.',
     perk: {
       bestGame: 'spud_toss',
@@ -191,7 +181,6 @@ export const AVATARS: AvatarDef[] = [
     name: 'Flying Drone Bot',
     shortName: 'Drone Bot',
     tier: 'upgrade',
-    cost: UPGRADE_AVATAR_COST,
     description: 'Gleaming sky-scout upgrade with twin rotor blades!',
     perk: {
       bestGame: 'all',
@@ -209,7 +198,6 @@ export const AVATARS: AvatarDef[] = [
     name: 'Pirate Deckhand',
     shortName: 'Pirate',
     tier: 'starter',
-    cost: 0,
     description: 'Polka-dot bandana, striped vest, and big bay spirit!',
     perk: {
       bestGame: 'boat_race',
@@ -225,7 +213,6 @@ export const AVATARS: AvatarDef[] = [
     name: 'Pirate Ship Cook',
     shortName: 'Ship Cook',
     tier: 'upgrade',
-    cost: TIER2_AVATAR_COST,
     description: 'Puffy chef hat, wooden spoon, and world-famous spud stew.',
     perk: {
       bestGame: 'spud_diner',
@@ -241,7 +228,6 @@ export const AVATARS: AvatarDef[] = [
     name: 'First Matey',
     shortName: 'First Matey',
     tier: 'upgrade',
-    cost: UPGRADE_AVATAR_COST,
     description: 'Fancy captain coat and shiny golden spyglass telescope!',
     perk: {
       bestGame: 'all',
@@ -351,14 +337,14 @@ export const MINI_GAMES: MiniGameDef[] = [
     title: 'Robotater Tic-Tac-Toe',
     landmarkName: 'Badger Burrow',
     hostId: 'badgers',
-    introLine: 'Hello neighbor! Pull up a burrow stool and play Tic-Tac-Toe against us Badgers—or challenge a friend!',
+    introLine: 'Hello neighbor! Play Tic-Tac-Toe against us Badgers, or pass the screen to a friend!',
     howToPlaySteps: [
-      'Pick 1 Player to play us Badgers, or 2P Friend Mode to share the screen!',
-      'Take turns tapping open squares to place your Robotater stamps.',
-      'Line up 3 in a row—across, down, or diagonal—to win the round!',
+      'Pick Play the Badgers, or Play a Friend to take turns on one screen.',
+      'Tap an open square to put your pal there.',
+      'Get 3 in a row (across, down, or corner to corner) to win!',
     ],
     victorySpeech: 'Hooray, neighbor! Three in a row—that calls for warm acorn tea at our burrow!',
-    controlsHint: 'Click any open square! Supports 1P or 2P Friend Mode!',
+    controlsHint: 'Tap any open square! Play the Badgers or a friend.',
     usesPlayerAvatar: true,
     supportsTwoPlayer: true,
     rewardRange: '4–12 Spud Tokens',
@@ -467,14 +453,14 @@ export const MINI_GAMES: MiniGameDef[] = [
     title: 'Spud Spelling',
     landmarkName: 'Great Tree Library',
     hostId: 'owl',
-    introLine: 'Hoo-hoo! Welcome to Great Tree Library! Let us build words together with colorful letter tiles!',
+    introLine: 'Hoo-hoo! Welcome to Great Tree Library! Look at the picture and help me spell the word.',
     howToPlaySteps: [
-      'Read the picture clue or tap Hear Word to listen to the word out loud.',
-      'Tap the colorful letter tiles in order from first letter to last!',
-      'Use Undo Letter to fix a slip, or Owl Peek if you need a helpful letter clue.',
+      'Look at the picture. Tap Hear It to hear the word.',
+      'Tap the letter (or word) that fits.',
+      'Stuck? Tap Owl Peek and the right answer will glow.',
     ],
     victorySpeech: 'Hoo-hoo, splendid spelling! You earned a golden bookmark in our library!',
-    controlsHint: 'Tap the letter tiles in order to spell each word!',
+    controlsHint: 'Look at the picture, then tap the letter that fits!',
     usesPlayerAvatar: true,
     rewardRange: '4–14 Spud Tokens',
     color: '#6366F1',
@@ -486,13 +472,13 @@ export const MINI_GAMES: MiniGameDef[] = [
     title: 'Count the Taters',
     landmarkName: 'Sunny Spud School',
     hostId: 'tot',
-    introLine: 'Beep-boop! Welcome to Sunny Spud School! Come count Potato Bots, clocks, and number lines with me!',
+    introLine: 'Beep-boop! Welcome to Sunny Spud School! Let us count Potato Bots together!',
     howToPlaySteps: [
-      'Tap each Potato Bot to count them 1-2-3, or read the clock and number line!',
-      'Trace numbers on the purple sketch pad whenever it pops up.',
-      'Tap the big yellow number button that matches the right answer!',
+      'Tap each Potato Bot to count it: 1, 2, 3!',
+      'Tap the big yellow number that matches.',
+      'Later levels add bots and take bots away. Keep counting!',
     ],
-    victorySpeech: 'Beep-boop, math whiz!! You counted every single tater and nanobot!',
+    victorySpeech: 'Beep-boop, math whiz!! You counted every single tater!',
     controlsHint: 'Tap to count and pick the matching number!',
     usesPlayerAvatar: true,
     rewardRange: '4–14 Spud Tokens',
@@ -503,9 +489,9 @@ export const MINI_GAMES: MiniGameDef[] = [
 
 export const TOT_TIPS: string[] = [
   'Welcome to Robotater Town! Rootus. Potatus. Robotum!',
-  'Each Robotater has a special game talent—check their badges in the Avatar Picker!',
+  'Beat every game once with a pal to unlock the next pal in their family!',
   'Beat Level 5 in any 4 mini-games to unlock the Coloring Book Prize!',
-  'Challenge a friend in 2-Player mode on Tic-Tac-Toe or Bay Pirate Boat Race!',
+  'Play a friend on Tic-Tac-Toe or Bay Pirate Boat Race!',
   'Visit Great Tree Library for Spud Spelling and Sunny Spud School for Count the Taters!',
   'Click the little gear icon at the top to upload your own drawings!',
 ];

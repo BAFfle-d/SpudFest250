@@ -1,18 +1,61 @@
 import {
+  AVATARS,
   MAX_GAME_LEVEL,
+  MINI_GAMES,
   PRIZE_REQUIRED_MASTERED_GAMES,
   getAvatarById,
 } from '../data/arcadeData';
-import type { AvatarId, MiniGameId, PlayerProgress } from '../types/arcade';
+import type { AvatarDef, AvatarId, MiniGameId, PlayerProgress } from '../types/arcade';
 import { getCharacterProgress } from '../utils/storage';
 
 // --- 1. Avatar Unlock, Perks & 5-Level Per-Character Progression Economy ---
 
+// Sprite tiers: every family (Potato Bots, Critters, Classic Robots, Pirates)
+// starts with its first pal unlocked. Beat every game once (any level) with a
+// pal to unlock the next pal in that family. Families never lock each other.
+
+/** How many different games a pal must beat to unlock the next pal in its family. */
+export const GAMES_TO_BEAT_FOR_NEXT_TIER = MINI_GAMES.length;
+
+/** The pal one tier below this one in the same family, or null for a starter. */
+export function getPreviousTierAvatar(avatarId: AvatarId): AvatarDef | null {
+  const def = getAvatarById(avatarId);
+  const family = AVATARS.filter((a) => a.trackId === def.trackId);
+  const idx = family.findIndex((a) => a.id === avatarId);
+  return idx > 0 ? family[idx - 1] : null;
+}
+
+/** The pal one tier above this one in the same family, or null at the top. */
+export function getNextTierAvatar(avatarId: AvatarId): AvatarDef | null {
+  const def = getAvatarById(avatarId);
+  const family = AVATARS.filter((a) => a.trackId === def.trackId);
+  const idx = family.findIndex((a) => a.id === avatarId);
+  return idx >= 0 && idx < family.length - 1 ? family[idx + 1] : null;
+}
+
+export interface TierUnlockStatus {
+  unlocked: boolean;
+  /** The pal who has to beat the games, or null for a starter. */
+  previous: AvatarDef | null;
+  beaten: number;
+  needed: number;
+}
+
+export function getTierUnlockStatus(progress: PlayerProgress, avatarId: AvatarId): TierUnlockStatus {
+  const previous = getPreviousTierAvatar(avatarId);
+  const unlocked = progress.unlockedAvatars.includes(avatarId);
+  if (!previous) {
+    return { unlocked: true, previous: null, beaten: 0, needed: 0 };
+  }
+  const beaten = progress.unlockedAvatars.includes(previous.id)
+    ? getPassedGamesCount(progress, previous.id)
+    : 0;
+  return { unlocked, previous, beaten, needed: GAMES_TO_BEAT_FOR_NEXT_TIER };
+}
+
 export function canUnlockAvatar(progress: PlayerProgress, avatarId: AvatarId): boolean {
-  if (progress.unlockedAvatars.includes(avatarId)) return false;
-  const avatar = getAvatarById(avatarId);
-  const currentChar = getCharacterProgress(progress, progress.selectedAvatar);
-  return currentChar.tokens >= avatar.cost;
+  const status = getTierUnlockStatus(progress, avatarId);
+  return !status.unlocked && status.previous !== null && status.beaten >= status.needed;
 }
 
 export function unlockAvatar(
@@ -20,18 +63,16 @@ export function unlockAvatar(
   avatarId: AvatarId
 ): { ok: boolean; progress: PlayerProgress; reason?: string } {
   if (progress.unlockedAvatars.includes(avatarId)) {
-    return {
-      ok: true,
-      progress: { ...progress, selectedAvatar: avatarId },
-    };
+    return { ok: true, progress: { ...progress, selectedAvatar: avatarId } };
   }
-  const avatar = getAvatarById(avatarId);
-  const currentChar = getCharacterProgress(progress, progress.selectedAvatar);
-  if (currentChar.tokens < avatar.cost) {
+  const status = getTierUnlockStatus(progress, avatarId);
+  if (!canUnlockAvatar(progress, avatarId)) {
     return {
       ok: false,
       progress,
-      reason: `Need ${avatar.cost - currentChar.tokens} more Spud Tokens!`,
+      reason: status.previous
+        ? `Beat ${status.needed - status.beaten} more games as ${status.previous.shortName}!`
+        : 'Not ready yet!',
     };
   }
   return {
@@ -40,15 +81,28 @@ export function unlockAvatar(
       ...progress,
       unlockedAvatars: [...progress.unlockedAvatars, avatarId],
       selectedAvatar: avatarId,
-      characterProgress: {
-        ...progress.characterProgress,
-        [progress.selectedAvatar]: {
-          ...currentChar,
-          tokens: currentChar.tokens - avatar.cost,
-        },
-      },
     },
   };
+}
+
+/**
+ * Unlock every pal whose previous tier has now beaten all the games.
+ * Returns the new progress and the pals that just unlocked (for a celebration).
+ */
+export function applyEarnedTierUnlocks(progress: PlayerProgress): {
+  progress: PlayerProgress;
+  newlyUnlocked: AvatarId[];
+} {
+  const newlyUnlocked: AvatarId[] = [];
+  let next = progress;
+  // Loop so a chain can never be skipped, but each pal still needs its own wins.
+  for (const av of AVATARS) {
+    if (canUnlockAvatar(next, av.id)) {
+      next = { ...next, unlockedAvatars: [...next.unlockedAvatars, av.id] };
+      newlyUnlocked.push(av.id);
+    }
+  }
+  return { progress: next, newlyUnlocked };
 }
 
 export function getMasteredGamesCount(
@@ -210,40 +264,90 @@ export function checkTicTacToeWinner(
   return { winner: null, line: null };
 }
 
+function emptyCells(board: TicTacCell[]): number[] {
+  return board.map((val, idx) => (val === null ? idx : -1)).filter((idx) => idx !== -1);
+}
+
+function findLineFinisher(board: TicTacCell[], who: 'player' | 'bot'): number {
+  for (const idx of emptyCells(board)) {
+    const next = [...board];
+    next[idx] = who;
+    if (checkTicTacToeWinner(next).winner === who) return idx;
+  }
+  return -1;
+}
+
+function minimaxScore(board: TicTacCell[], botTurn: boolean, depth: number): number {
+  const res = checkTicTacToeWinner(board);
+  if (res.winner === 'bot') return 10 - depth;
+  if (res.winner === 'player') return depth - 10;
+  if (res.winner === 'draw') return 0;
+  let best = botTurn ? -Infinity : Infinity;
+  for (const idx of emptyCells(board)) {
+    const next = [...board];
+    next[idx] = botTurn ? 'bot' : 'player';
+    const score = minimaxScore(next, !botTurn, depth + 1);
+    best = botTurn ? Math.max(best, score) : Math.min(best, score);
+  }
+  return best;
+}
+
+/** The move a perfect player would make (ties broken by rng). */
+export function pickPerfectBotMove(board: TicTacCell[], rng = Math.random): number {
+  const empty = emptyCells(board);
+  if (empty.length === 0) return -1;
+  let bestScore = -Infinity;
+  let bestMoves: number[] = [];
+  for (const idx of empty) {
+    const next = [...board];
+    next[idx] = 'bot';
+    const score = minimaxScore(next, false, 0);
+    if (score > bestScore) {
+      bestScore = score;
+      bestMoves = [idx];
+    } else if (score === bestScore) {
+      bestMoves.push(idx);
+    }
+  }
+  return bestMoves[Math.floor(rng() * bestMoves.length) % bestMoves.length];
+}
+
 /**
- * Scales smoothly across Levels 1..5:
- * Level 1 smartness = 0.2, Level 5 smartness = 0.9.
+ * How the Badgers play at each level. A perfect tic-tac-toe player can never
+ * lose, so even Level 5 slips now and then to stay beatable for a kid.
  */
+export const BADGER_SKILL: Record<number, { takeWin: number; block: number; perfect: number }> = {
+  1: { takeWin: 0.25, block: 0, perfect: 0 }, // mostly random taps
+  2: { takeWin: 0.75, block: 0.3, perfect: 0 }, // finishes its own lines, rarely blocks
+  3: { takeWin: 1, block: 0.65, perfect: 0 }, // wins when it can, often blocks
+  4: { takeWin: 1, block: 0.85, perfect: 0.35 }, // smart now and then
+  5: { takeWin: 1, block: 0.95, perfect: 0.6 }, // strong, but slips often enough to beat
+};
+
 export function pickFriendlyBotMove(
   board: TicTacCell[],
   rng = Math.random,
   level = 1
 ): number {
-  const empty = board
-    .map((val, idx) => (val === null ? idx : -1))
-    .filter((idx) => idx !== -1);
+  const empty = emptyCells(board);
   if (empty.length === 0) return -1;
+  const safeLevel = Math.min(MAX_GAME_LEVEL, Math.max(1, Math.round(level)));
+  const skill = BADGER_SKILL[safeLevel];
 
-  const smartness = Math.min(0.92, 0.2 + (Math.max(1, level) - 1) * 0.18);
+  const winIdx = findLineFinisher(board, 'bot');
+  if (winIdx !== -1 && rng() < skill.takeWin) return winIdx;
 
-  if (rng() < smartness) {
-    for (const idx of empty) {
-      const next = [...board];
-      next[idx] = 'bot';
-      if (checkTicTacToeWinner(next).winner === 'bot') return idx;
-    }
-  }
+  const blockIdx = findLineFinisher(board, 'player');
+  if (blockIdx !== -1 && rng() < skill.block) return blockIdx;
 
-  if (rng() < smartness * 0.85) {
-    for (const idx of empty) {
-      const next = [...board];
-      next[idx] = 'player';
-      if (checkTicTacToeWinner(next).winner === 'player') return idx;
-    }
-  }
+  if (skill.perfect > 0 && rng() < skill.perfect) return pickPerfectBotMove(board, rng);
 
-  const pickIndex = Math.floor(rng() * empty.length);
-  return empty[Math.min(pickIndex, empty.length - 1)];
+  return empty[Math.floor(rng() * empty.length) % empty.length];
+}
+
+/** Tic-tac-toe counts as a pass on a win or a tie (a tie is a good result against Level 5). */
+export function isTicTacToePass(winner: 'player' | 'bot' | 'draw'): boolean {
+  return winner !== 'bot';
 }
 
 // --- 3. Loaded Spud Diner Order Logic ---
@@ -478,389 +582,248 @@ export function isMazeSolvable(
   return false;
 }
 
-// --- 7. Spud Spelling Curriculum Logic (Levels 1..5, silent escalation) ---
 
-export interface SpellingWordItem {
+// --- 7. Spud Spelling (Levels 1..5, one skill per level) ---
+// Level 1: picture + 3-letter word, first letter missing, pick from 3 letters.
+// Level 2: picture + 3-letter word, middle letter missing, pick from 3 letters.
+// Level 3: picture + unscramble a 3-letter word (only its own letters).
+// Level 4: picture + unscramble a 4-letter word (only its own letters).
+// Level 5: finish a short sentence by picking 1 of 3 picture words.
+// No crossword clues anywhere: the picture and the Hear It button are the clue.
+
+export type SpellingRoundKind = 'missing_letter' | 'unscramble' | 'sentence';
+
+export interface SpellingRound {
+  kind: SpellingRoundKind;
   word: string;
-  clue: string;
-  iconKind: string;
-  tiles: string[];
+  /** Key into SpellingPicture artwork. Every word in the bank has its own picture. */
+  picture: string;
+  /** missing_letter: which letter is blank. */
+  missingIndex?: number;
+  /** missing_letter: 3 letter buttons (one is right). */
+  letterChoices?: string[];
+  /** unscramble: the word's own letters, shuffled (never already in order). */
+  tiles?: string[];
+  /** sentence: words before and after the blank. */
+  sentenceBefore?: string;
+  sentenceAfter?: string;
+  /** sentence: 3 word buttons (one is right). */
+  wordChoices?: string[];
 }
 
-interface RawSpellingEntry {
-  word: string;
-  clue: string;
-  iconKind: string;
+/** Simple picture words a 5 to 7 year old can sound out. Every one has artwork. */
+export const SPELLING_THREE_LETTER_WORDS = [
+  'cat', 'dog', 'pig', 'hen', 'fox', 'bug',
+  'sun', 'hat', 'cup', 'bus', 'bed', 'box',
+] as const;
+
+export const SPELLING_FOUR_LETTER_WORDS = [
+  'fish', 'frog', 'ship', 'duck', 'drum', 'star', 'nest', 'tent',
+] as const;
+
+export interface SpellingSentence {
+  before: string;
+  answer: string;
+  after: string;
 }
 
-const VOWEL_WORDS: RawSpellingEntry[] = [
-  { word: 'a', clue: 'Red apple starts with...', iconKind: 'apple' },
-  { word: 'e', clue: 'Big elephant starts with...', iconKind: 'elephant' },
-  { word: 'i', clue: 'Cozy igloo starts with...', iconKind: 'igloo' },
-  { word: 'o', clue: 'Friendly octopus starts with...', iconKind: 'octopus' },
-  { word: 'u', clue: 'Rainy umbrella starts with...', iconKind: 'umbrella' },
+export const SPELLING_SENTENCES: SpellingSentence[] = [
+  { before: 'The', answer: 'cat', after: 'says meow.' },
+  { before: 'The', answer: 'pig', after: 'says oink.' },
+  { before: 'The', answer: 'duck', after: 'says quack.' },
+  { before: 'I drink from a', answer: 'cup', after: '.' },
+  { before: 'I sleep in my', answer: 'bed', after: '.' },
+  { before: 'A', answer: 'fish', after: 'can swim.' },
+  { before: 'A', answer: 'frog', after: 'can hop.' },
+  { before: 'Put the', answer: 'hat', after: 'on your head.' },
+  { before: 'We ride the', answer: 'bus', after: 'to school.' },
+  { before: 'The', answer: 'sun', after: 'is hot.' },
+  { before: 'The bird sits in its', answer: 'nest', after: '.' },
+  { before: 'Bang the', answer: 'drum', after: '!' },
 ];
 
-const TWO_LETTER_WORDS: RawSpellingEntry[] = [
-  { word: 'as', clue: 'Busy ___ a bee!', iconKind: 'bee' },
-  { word: 'an', clue: 'Eat ___ orange!', iconKind: 'orange' },
-  { word: 'to', clue: 'Walk ___ the town!', iconKind: 'road' },
-  { word: 'me', clue: 'Point at ___!', iconKind: 'smile' },
-  { word: 'my', clue: '___ bright red hat!', iconKind: 'hat' },
-  { word: 'if', clue: '___ it rains, splash!', iconKind: 'cloud' },
-  { word: 'it', clue: 'Look at ___ shine!', iconKind: 'star' },
-];
+/** Words that never fit a given sentence, so a wrong choice is clearly wrong. */
+const SENTENCE_DISTRACTORS = ['box', 'star', 'tent', 'bug', 'hen', 'ship', 'sun', 'cup', 'bed', 'hat'];
 
-const CVC_THREE_WORDS: RawSpellingEntry[] = [
-  { word: 'cat', clue: 'A purring furry friend', iconKind: 'cat' },
-  { word: 'hat', clue: 'Wear it on top of your head', iconKind: 'hat' },
-  { word: 'hog', clue: 'A cheerful barnyard pig', iconKind: 'hog' },
-  { word: 'rug', clue: 'Cozy mat on the floor', iconKind: 'rug' },
-  { word: 'sun', clue: 'Shining bright in the sky', iconKind: 'sun' },
-  { word: 'bug', clue: 'Tiny spotted garden beetle', iconKind: 'bug' },
-  { word: 'cup', clue: 'Holds warm cocoa', iconKind: 'cup' },
-  { word: 'map', clue: 'Shows roads around town', iconKind: 'map' },
-];
+const VOWELS = ['a', 'e', 'i', 'o', 'u'];
+// Consonants that look different from each other (no b/d/p/q mix-ups on one screen).
+const EASY_CONSONANTS = ['c', 'd', 'f', 'g', 'h', 'm', 'n', 'p', 'r', 's', 't', 'w'];
 
-const DIGRAPH_WORDS: RawSpellingEntry[] = [
-  { word: 'chat', clue: 'Friendly talk with a pal', iconKind: 'chat' },
-  { word: 'ship', clue: 'Sails across The Bay', iconKind: 'ship' },
-  { word: 'thin', clue: 'Slender like a twig', iconKind: 'twig' },
-  { word: 'shop', clue: 'A cozy little store', iconKind: 'shop' },
-  { word: 'fish', clue: 'Swims under the waves', iconKind: 'fish' },
-  { word: 'bath', clue: 'Bubbly tub time', iconKind: 'bath' },
-  { word: 'chin', clue: 'Right below your smile', iconKind: 'smile' },
-  { word: 'shed', clue: 'Little garden barn', iconKind: 'shed' },
-];
-
-const PHONETIC_FOUR_WORDS: RawSpellingEntry[] = [
-  { word: 'plus', clue: 'Add more together (+)', iconKind: 'plus' },
-  { word: 'wart', clue: 'Bumpy spot on a toad', iconKind: 'frog' },
-  { word: 'tool', clue: 'Wrench for fixing bots', iconKind: 'tool' },
-  { word: 'frog', clue: 'Green hopper by the pond', iconKind: 'frog' },
-  { word: 'lamp', clue: 'Shines warm light at night', iconKind: 'lamp' },
-  { word: 'tent', clue: 'Cozy triangle camp', iconKind: 'tent' },
-  { word: 'drum', clue: 'Tap to make a beat', iconKind: 'drum' },
-  { word: 'crab', clue: 'Snappy red bay friend', iconKind: 'crab' },
-];
-
-const CONTRACTION_WORDS: RawSpellingEntry[] = [
-  { word: "can't", clue: 'can + not', iconKind: 'puzzle' },
-  { word: "don't", clue: 'do + not', iconKind: 'puzzle' },
-  { word: "won't", clue: 'will + not', iconKind: 'puzzle' },
-  { word: "it's", clue: 'it + is', iconKind: 'star' },
-  { word: "isn't", clue: 'is + not', iconKind: 'puzzle' },
-];
-
-const EXTRA_LETTERS = ['b', 'd', 'f', 'g', 'k', 'l', 'm', 'n', 'p', 'r', 's', 't'];
-
-function buildTilesForWord(word: string, rng: () => number): string[] {
-  const chars = word.split('');
-  const extras: string[] = [];
-  const candidates = pickRandomizedIds(EXTRA_LETTERS, 6, rng);
-  for (const ch of candidates) {
-    if (extras.length >= 2) break;
-    if (!chars.includes(ch)) extras.push(ch);
+function shuffleNotInOrder(letters: string[], rng: () => number): string[] {
+  const original = letters.join('');
+  const allSame = letters.every((l) => l === letters[0]);
+  for (let tries = 0; tries < 12; tries++) {
+    const mixed = pickRandomizedIds(letters, letters.length, rng);
+    if (allSame || mixed.join('') !== original) return mixed;
   }
-  return pickRandomizedIds([...chars, ...extras], chars.length + extras.length, rng);
+  // Fallback: rotate by one so it is never already solved
+  return [...letters.slice(1), letters[0]];
 }
 
-export function getSpellingRoundsForLevel(
-  level: number,
-  rng = Math.random
-): SpellingWordItem[] {
+function threeLetterChoices(
+  answer: string,
+  pool: readonly string[],
+  rng: () => number
+): string[] {
+  const others = pickRandomizedIds(
+    pool.filter((l) => l !== answer),
+    2,
+    rng
+  );
+  return pickRandomizedIds([answer, ...others], 3, rng);
+}
+
+export function getSpellingRoundsForLevel(level: number, rng = Math.random): SpellingRound[] {
   const safeLevel = Math.min(MAX_GAME_LEVEL, Math.max(1, Math.round(level)));
-  let entries: RawSpellingEntry[] = [];
+  const ROUNDS = 5;
 
-  if (safeLevel === 1) {
-    // Level 1: Just vowels and simple 2-letter words
-    entries = [
-      ...pickRandomizedIds(VOWEL_WORDS, 2, rng),
-      ...pickRandomizedIds(TWO_LETTER_WORDS, 3, rng),
-    ];
-  } else if (safeLevel === 2) {
-    // Level 2: 2- and 3-letter words (no th/sh/ch digraphs yet)
-    entries = [
-      ...pickRandomizedIds(TWO_LETTER_WORDS, 1, rng),
-      ...pickRandomizedIds(CVC_THREE_WORDS, 4, rng),
-    ];
-  } else if (safeLevel === 3) {
-    // Level 3: 2/3-letter words + introduces th/sh/ch compound sounds
-    entries = [
-      ...pickRandomizedIds(DIGRAPH_WORDS, 3, rng),
-      ...pickRandomizedIds(CVC_THREE_WORDS, 2, rng),
-    ];
-  } else if (safeLevel === 4) {
-    // Level 4: Digraph/3-letter words + phonetic 4-letter words (no contractions)
-    entries = [
-      ...pickRandomizedIds(PHONETIC_FOUR_WORDS, 4, rng),
-      ...pickRandomizedIds(DIGRAPH_WORDS, 1, rng),
-    ];
-  } else {
-    // Level 5: Phonetic 4-letter words + contractions (can't, don't, won't...)
-    entries = [
-      ...pickRandomizedIds(CONTRACTION_WORDS, 3, rng),
-      ...pickRandomizedIds(PHONETIC_FOUR_WORDS, 2, rng),
-    ];
+  if (safeLevel === 1 || safeLevel === 2) {
+    const words = pickRandomizedIds(SPELLING_THREE_LETTER_WORDS, ROUNDS, rng);
+    return words.map((word) => {
+      const missingIndex = safeLevel === 1 ? 0 : 1;
+      const answer = word[missingIndex];
+      const pool = safeLevel === 1 ? EASY_CONSONANTS : VOWELS;
+      return {
+        kind: 'missing_letter' as const,
+        word,
+        picture: word,
+        missingIndex,
+        letterChoices: threeLetterChoices(answer, pool, rng),
+      };
+    });
   }
 
-  return pickRandomizedIds(entries, 5, rng).map((entry) => ({
-    ...entry,
-    tiles: buildTilesForWord(entry.word, rng),
-  }));
+  if (safeLevel === 3 || safeLevel === 4) {
+    const bank = safeLevel === 3 ? SPELLING_THREE_LETTER_WORDS : SPELLING_FOUR_LETTER_WORDS;
+    return pickRandomizedIds(bank, ROUNDS, rng).map((word) => ({
+      kind: 'unscramble' as const,
+      word,
+      picture: word,
+      tiles: shuffleNotInOrder(word.split(''), rng),
+    }));
+  }
+
+  return pickRandomizedIds(SPELLING_SENTENCES, ROUNDS, rng).map((s) => {
+    const others = pickRandomizedIds(
+      SENTENCE_DISTRACTORS.filter((w) => w !== s.answer),
+      2,
+      rng
+    );
+    return {
+      kind: 'sentence' as const,
+      word: s.answer,
+      picture: s.answer,
+      sentenceBefore: s.before,
+      sentenceAfter: s.after,
+      wordChoices: pickRandomizedIds([s.answer, ...others], 3, rng),
+    };
+  });
 }
 
-// --- 8. Count the Taters Curriculum Logic (0..12 across Levels 1..5) ---
+/** Plain-language read-aloud text for the Hear It button. */
+export function getSpellingSpeech(round: SpellingRound): string {
+  if (round.kind === 'sentence') {
+    const after = round.sentenceAfter && /^[.!?]$/.test(round.sentenceAfter) ? '' : ` ${round.sentenceAfter ?? ''}`;
+    return `${round.sentenceBefore} blank${after}. Which word fits?`;
+  }
+  return round.word;
+}
 
-export type CountingQuestionKind =
-  | 'count_taters'
-  | 'before_after'
-  | 'clock_hour'
-  | 'dozen_crate'
-  | 'number_line'
-  | 'compare_group'
-  | 'word_problem';
+// --- 8. Count the Taters (Levels 1..5, one skill per level) ---
+// Level 1: count 1 to 5 Potato Bots.
+// Level 2: count 1 to 10 Potato Bots.
+// Level 3: add two small groups (total 5 or less), with pictures.
+// Level 4: add two groups (total 10 or less), with pictures.
+// Level 5: take away (start 10 or less), with pictures.
+// Always 3 big number buttons. No clocks, crates, number lines or word problems.
+
+export type CountingQuestionKind = 'count' | 'add' | 'take_away';
 
 export interface CountingRound {
   kind: CountingQuestionKind;
   prompt: string;
   answer: number;
   choices: number[];
-  // Visual context payloads
-  countTotal?: number;
-  sequence?: Array<number | null>;
-  clockHour?: number;
-  crateCount?: number;
-  lineStart?: number;
-  lineHop?: number;
-  lineTarget?: number;
-  compareLeft?: number;
-  compareRight?: number;
-  compareMode?: 'greater' | 'less';
-  storyStart?: number;
-  storyDelta?: number;
-  storySubject?: 'nanobots' | 'potato_bots';
+  /** count: how many bots are shown. add/take_away: the first group. */
+  groupA: number;
+  /** add: bots joining. take_away: bots rolling away. */
+  groupB: number;
 }
 
-function makeNumericChoices(
+/** 3 choices close to the answer (answer, plus two neighbors), inside [minVal, maxVal]. */
+export function makeCountingChoices(
   answer: number,
   minVal: number,
   maxVal: number,
   rng: () => number
 ): number[] {
-  const pool: number[] = [];
-  for (let n = minVal; n <= maxVal; n++) {
-    if (n !== answer) pool.push(n);
-  }
-  const distractors = pickRandomizedIds(pool, 3, rng);
-  return [answer, ...distractors].sort((a, b) => a - b);
+  const near = [answer - 2, answer - 1, answer + 1, answer + 2].filter(
+    (n) => n >= minVal && n <= maxVal && n !== answer
+  );
+  const picked = pickRandomizedIds(near, 2, rng);
+  return [answer, ...picked].sort((a, b) => a - b);
 }
 
-export function getCountingRoundsForLevel(
-  level: number,
-  rng = Math.random
-): CountingRound[] {
+function botWord(n: number): string {
+  return n === 1 ? 'Potato Bot' : 'Potato Bots';
+}
+
+export function getCountingRoundsForLevel(level: number, rng = Math.random): CountingRound[] {
   const safeLevel = Math.min(MAX_GAME_LEVEL, Math.max(1, Math.round(level)));
+  const ROUNDS = 5;
   const rounds: CountingRound[] = [];
 
-  if (safeLevel === 1) {
-    // Level 1 (1-10): Count Potato Bots & copy the number shape
-    const targets = pickRandomizedIds([1, 2, 3, 4, 5, 6, 7, 8, 9, 10], 5, rng);
-    for (const total of targets) {
+  if (safeLevel === 1 || safeLevel === 2) {
+    const pool = safeLevel === 1 ? [1, 2, 3, 4, 5] : [4, 5, 6, 7, 8, 9, 10];
+    const totals = pickRandomizedIds(pool, ROUNDS, rng);
+    for (const total of totals) {
       rounds.push({
-        kind: 'count_taters',
-        prompt: 'Tap to count the Potato Bots, trace the number, and pick the match!',
+        kind: 'count',
+        prompt: 'How many Potato Bots?',
         answer: total,
-        countTotal: total,
-        choices: makeNumericChoices(total, 1, 10, rng),
+        choices: makeCountingChoices(total, 1, safeLevel === 1 ? 5 : 10, rng),
+        groupA: total,
+        groupB: 0,
       });
     }
     return rounds;
   }
 
-  if (safeLevel === 2) {
-    // Level 2 (1-10): What number comes next, what number came before
-    const anchors = pickRandomizedIds([2, 3, 4, 5, 6, 7, 8], 5, rng);
-    anchors.forEach((mid, idx) => {
-      const askNext = idx % 2 === 0;
-      if (askNext) {
-        const ans = mid + 1;
-        rounds.push({
-          kind: 'before_after',
-          prompt: `What number comes next after ${mid}?`,
-          answer: ans,
-          sequence: [mid - 1, mid, null],
-          choices: makeNumericChoices(ans, 1, 10, rng),
-        });
-      } else {
-        const ans = mid - 1;
-        rounds.push({
-          kind: 'before_after',
-          prompt: `What number came right before ${mid}?`,
-          answer: ans,
-          sequence: [null, mid, mid + 1],
-          choices: makeNumericChoices(ans, 1, 10, rng),
-        });
+  if (safeLevel === 3 || safeLevel === 4) {
+    const maxTotal = safeLevel === 3 ? 5 : 10;
+    const pairs: Array<[number, number]> = [];
+    for (let a = 1; a < maxTotal; a++) {
+      for (let b = 1; a + b <= maxTotal; b++) {
+        if (safeLevel === 4 && a + b < 5) continue; // keep Level 4 a step up
+        pairs.push([a, b]);
       }
-    });
-    return rounds;
-  }
-
-  if (safeLevel === 3) {
-    // Level 3 (1-12): Clocks & Dozen crates
-    const hours = pickRandomizedIds([2, 3, 5, 6, 8, 9, 11, 12], 3, rng);
-    const crates = pickRandomizedIds([6, 9, 10, 12], 2, rng);
-
-    rounds.push({
-      kind: 'clock_hour',
-      prompt: `What o'clock does the Town Hall clock show?`,
-      answer: hours[0],
-      clockHour: hours[0],
-      choices: makeNumericChoices(hours[0], 1, 12, rng),
-    });
-    rounds.push({
-      kind: 'dozen_crate',
-      prompt:
-        crates[0] === 12
-          ? 'A full dozen carton! How many spuds are in 1 dozen?'
-          : crates[0] === 6
-          ? 'Half a dozen spuds! How many spuds are in the crate?'
-          : 'Count how many spuds are packed in the 12-slot crate!',
-      answer: crates[0],
-      crateCount: crates[0],
-      choices: makeNumericChoices(crates[0], 1, 12, rng),
-    });
-    rounds.push({
-      kind: 'clock_hour',
-      prompt: `Look at the short hour hand. What o'clock is it?`,
-      answer: hours[1],
-      clockHour: hours[1],
-      choices: makeNumericChoices(hours[1], 1, 12, rng),
-    });
-    rounds.push({
-      kind: 'dozen_crate',
-      prompt:
-        crates[1] === 12
-          ? 'Count the full dozen tray! How many spuds fill a dozen?'
-          : crates[1] === 6
-          ? 'Count half a dozen spuds in the crate!'
-          : 'Count the spuds sitting in the dozen crate!',
-      answer: crates[1],
-      crateCount: crates[1],
-      choices: makeNumericChoices(crates[1], 1, 12, rng),
-    });
-    rounds.push({
-      kind: 'clock_hour',
-      prompt: `Time for the Town Parade! What o'clock is on the clock?`,
-      answer: hours[2],
-      clockHour: hours[2],
-      choices: makeNumericChoices(hours[2], 1, 12, rng),
-    });
-    return rounds;
-  }
-
-  if (safeLevel === 4) {
-    // Level 4 (0-12): Number lines
-    const specs: Array<{ start: number; hop: number }> = pickRandomizedIds(
-      [
-        { start: 0, hop: 0 },
-        { start: 0, hop: 4 },
-        { start: 2, hop: 5 },
-        { start: 6, hop: -6 },
-        { start: 9, hop: -4 },
-        { start: 7, hop: 5 },
-        { start: 4, hop: 6 },
-      ],
-      5,
-      rng
-    );
-
-    for (const s of specs) {
-      const target = Math.max(0, Math.min(12, s.start + s.hop));
-      const prompt =
-        s.hop === 0
-          ? 'Tot is resting at the very start of the number line! Where is Tot?'
-          : s.hop > 0
-          ? `Tot starts at ${s.start} and hops +${s.hop} forward. Which number does Tot land on?`
-          : `Tot starts at ${s.start} and hops ${Math.abs(s.hop)} steps back. Which number is Tot on?`;
-
+    }
+    for (const [a, b] of pickRandomizedIds(pairs, ROUNDS, rng)) {
       rounds.push({
-        kind: 'number_line',
-        prompt,
-        answer: target,
-        lineStart: s.start,
-        lineHop: s.hop,
-        lineTarget: target,
-        choices: makeNumericChoices(target, 0, 12, rng),
+        kind: 'add',
+        prompt: `${a} ${botWord(a)} and ${b} more. How many in all?`,
+        answer: a + b,
+        choices: makeCountingChoices(a + b, 1, maxTotal, rng),
+        groupA: a,
+        groupB: b,
       });
     }
     return rounds;
   }
 
-  // Level 5 (0-12): Greater/less than, count how many, and basic word problems with number lines & graphics
-  const wordProblems: CountingRound[] = [
-    {
-      kind: 'word_problem',
-      prompt:
-        '3 nanobots are buzzing by The Great Tree. 1 nanobot flies away. How many nanobots are left?',
-      answer: 2,
-      storyStart: 3,
-      storyDelta: -1,
-      storySubject: 'nanobots',
-      lineStart: 3,
-      lineHop: -1,
-      lineTarget: 2,
-      choices: makeNumericChoices(2, 0, 12, rng),
-    },
-    {
-      kind: 'word_problem',
-      prompt:
-        '4 Potato Bots are rolling to Spud Diner. 3 more join them. How many Potato Bots altogether?',
-      answer: 7,
-      storyStart: 4,
-      storyDelta: 3,
-      storySubject: 'potato_bots',
-      lineStart: 4,
-      lineHop: 3,
-      lineTarget: 7,
-      choices: makeNumericChoices(7, 0, 12, rng),
-    },
-    {
-      kind: 'word_problem',
-      prompt:
-        '5 nanobots hover over Town Hall. All 5 nanobots zoom home! How many nanobots are left?',
-      answer: 0,
-      storyStart: 5,
-      storyDelta: -5,
-      storySubject: 'nanobots',
-      lineStart: 5,
-      lineHop: -5,
-      lineTarget: 0,
-      choices: makeNumericChoices(0, 0, 12, rng),
-    },
-  ];
-
-  const comparisons: CountingRound[] = [
-    {
-      kind: 'compare_group',
-      prompt: 'Which group has GREATER (more) Potato Bots?',
-      answer: 9,
-      compareLeft: 9,
-      compareRight: 4,
-      compareMode: 'greater',
-      choices: [9, 4],
-    },
-    {
-      kind: 'compare_group',
-      prompt: 'Which group has LESS (fewer) Potato Bots?',
-      answer: 3,
-      compareLeft: 8,
-      compareRight: 3,
-      compareMode: 'less',
-      choices: [8, 3],
-    },
-  ];
-
-  return [...wordProblems, ...comparisons];
+  const pairs: Array<[number, number]> = [];
+  for (let start = 3; start <= 10; start++) {
+    for (let away = 1; away < start && away <= 5; away++) pairs.push([start, away]);
+  }
+  for (const [start, away] of pickRandomizedIds(pairs, ROUNDS, rng)) {
+    rounds.push({
+      kind: 'take_away',
+      prompt: `${start} ${botWord(start)}. ${away} roll${away === 1 ? 's' : ''} away. How many are left?`,
+      answer: start - away,
+      choices: makeCountingChoices(start - away, 0, 10, rng),
+      groupA: start,
+      groupB: away,
+    });
+  }
+  return rounds;
 }
-

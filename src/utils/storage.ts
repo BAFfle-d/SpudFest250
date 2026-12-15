@@ -132,7 +132,9 @@ export function incrementGameCompleted(
   progress: PlayerProgress,
   gameId: MiniGameId,
   earnedTokens: number,
-  level = 1
+  level = 1,
+  /** False for a loss or a 2-player match: tokens still count, but no level or unlock progress. */
+  passed = true
 ): PlayerProgress {
   const safeEarned = Math.max(1, Math.round(earnedTokens));
   const currentChar = getCharacterProgress(progress, progress.selectedAvatar);
@@ -149,10 +151,12 @@ export function incrementGameCompleted(
           ...currentChar.gamesCompleted,
           [gameId]: prevCount + 1,
         },
-        levelsCompleted: {
-          ...currentChar.levelsCompleted,
-          [gameId]: Math.max(prevBestLevel, Math.min(5, Math.max(1, level))),
-        },
+        levelsCompleted: passed
+          ? {
+              ...currentChar.levelsCompleted,
+              [gameId]: Math.max(prevBestLevel, Math.min(5, Math.max(1, level))),
+            }
+          : currentChar.levelsCompleted,
       },
     },
   };

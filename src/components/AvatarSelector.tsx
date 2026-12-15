@@ -1,7 +1,12 @@
 import React, { useState } from 'react';
 import { Check, Lock, Play, Sparkles, Star, Trophy, X } from 'lucide-react';
 import { AVATARS, AVATAR_TRACKS, getAvatarById } from '../data/arcadeData';
-import { getMasteredGamesCount, getPassedGamesCount } from '../game/arcadeLogic';
+import {
+  getMasteredGamesCount,
+  getNextTierAvatar,
+  getPassedGamesCount,
+  getTierUnlockStatus,
+} from '../game/arcadeLogic';
 import type { AvatarId, CustomSpritesMap, PlayerProgress } from '../types/arcade';
 import { soundManager } from '../utils/sound';
 import { getCharacterProgress } from '../utils/storage';
@@ -48,7 +53,7 @@ export const AvatarSelector: React.FC<AvatarSelectorProps> = ({
                 Pick Your Robotater!
               </h1>
               <p className="text-sm sm:text-base font-bold text-gray-700 mt-1 max-w-xl">
-                Start with one of the 4 friends below! Switching characters starts a fresh arcade run while each pal keeps their own stars &amp; tokens.
+                Pick a family to play! Beat every game with a pal to unlock the next pal in that family. Each pal keeps their own stars.
               </p>
             </div>
           </div>
@@ -62,7 +67,7 @@ export const AvatarSelector: React.FC<AvatarSelectorProps> = ({
             className="ink-btn bg-purple-100 hover:bg-purple-200 rounded-2xl px-4 py-2.5 font-display font-bold text-sm text-gray-900 cursor-pointer flex items-center gap-2 shrink-0"
           >
             <Sparkles className="w-4 h-4 text-purple-700" />
-            <span>Build Up Roster</span>
+            <span>Unlock More Pals</span>
           </button>
         </section>
 
@@ -163,6 +168,18 @@ export const AvatarSelector: React.FC<AvatarSelectorProps> = ({
                     </span>
                   </div>
 
+                  {(() => {
+                    const nextPal = getNextTierAvatar(defaultInTrack.id);
+                    if (!nextPal || progress.unlockedAvatars.includes(nextPal.id)) return null;
+                    const st = getTierUnlockStatus(progress, nextPal.id);
+                    return (
+                      <span className="w-full text-xs font-extrabold text-gray-700 inline-flex items-center gap-1">
+                        <Lock className="w-3.5 h-3.5" />
+                        Beat {st.needed - st.beaten} more game{st.needed - st.beaten === 1 ? '' : 's'} to unlock {nextPal.shortName}
+                      </span>
+                    );
+                  })()}
+
                   {unlockedInTrack.length > 1 && (
                     <div className="flex items-center gap-1">
                       {unlockedInTrack.map((incarnation) => {
@@ -251,7 +268,7 @@ export const AvatarSelector: React.FC<AvatarSelectorProps> = ({
                   Build Up Your Robotaters!
                 </h2>
                 <p className="text-xs sm:text-sm font-bold text-gray-700">
-                  Spend {activeDef.name}&apos;s {activeCharProgress.tokens} Spud Tokens to unlock new pals! Each unlocked pal starts their own fresh adventure!
+                  Beat every game once (any level) with a pal to unlock the next pal in its family. New pals start their own fresh adventure!
                 </p>
               </div>
               <button
@@ -283,7 +300,7 @@ export const AvatarSelector: React.FC<AvatarSelectorProps> = ({
                     <div className="space-y-2.5">
                       {upgrades.map((av) => {
                         const unlocked = progress.unlockedAvatars.includes(av.id);
-                        const canAfford = activeCharProgress.tokens >= av.cost;
+                        const tierStatus = getTierUnlockStatus(progress, av.id);
                         const avStats = getCharacterProgress(progress, av.id);
                         return (
                           <div
@@ -332,34 +349,18 @@ export const AvatarSelector: React.FC<AvatarSelectorProps> = ({
                                 Play As
                               </button>
                             ) : (
-                              <button
-                                type="button"
-                                disabled={!canAfford}
-                                onClick={() => {
-                                  if (canAfford) {
-                                    soundManager.playFanfare();
-                                    setTrackPreview((prev) => ({ ...prev, [track.id]: av.id }));
-                                    onUnlockAvatar(av.id);
-                                  }
-                                }}
-                                className={`ink-btn rounded-xl px-3 py-2 font-display font-bold text-xs cursor-pointer flex items-center gap-1 shrink-0 ${
-                                  canAfford
-                                    ? 'bg-yellow-300 hover:bg-yellow-400 text-gray-900'
-                                    : 'bg-gray-200 text-gray-600 opacity-85 cursor-not-allowed'
-                                }`}
+                              <div
+                                className="rounded-xl px-3 py-2 bg-gray-100 ink-border-sm font-display font-bold text-xs text-gray-700 flex flex-col items-center gap-0.5 shrink-0 text-center"
+                                aria-label={`Locked: beat ${tierStatus.needed - tierStatus.beaten} more games as ${tierStatus.previous?.shortName}`}
                               >
-                                {canAfford ? (
-                                  <>
-                                    <SpudTokenIcon className="w-4 h-4" />
-                                    {av.cost}
-                                  </>
-                                ) : (
-                                  <>
-                                    <Lock className="w-3.5 h-3.5" />
-                                    {av.cost}
-                                  </>
-                                )}
-                              </button>
+                                <Lock className="w-4 h-4" />
+                                <span className="tabular-nums">
+                                  {tierStatus.beaten}/{tierStatus.needed}
+                                </span>
+                                <span className="text-[10px] leading-tight">
+                                  as {tierStatus.previous?.shortName}
+                                </span>
+                              </div>
                             )}
                           </div>
                         );

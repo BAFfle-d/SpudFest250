@@ -16,7 +16,7 @@ interface PirateBoatRaceGameProps {
   playMode: PlayMode;
   selectedAvatar: AvatarId;
   customSprites: CustomSpritesMap;
-  onComplete: (tokensEarned: number) => void;
+  onComplete: (tokensEarned: number, passed?: boolean) => void;
   onExit: () => void;
   onNextLevel: () => void;
 }
@@ -47,6 +47,7 @@ export const PirateBoatRaceGame: React.FC<PirateBoatRaceGameProps> = ({
     title: string;
     subtitle: string;
     tokensEarned: number;
+    passed?: boolean;
   } | null>(null);
 
   const makeInitialState = useCallback(() => {
@@ -230,8 +231,10 @@ export const PirateBoatRaceGame: React.FC<PirateBoatRaceGameProps> = ({
               title: p1Won ? 'Player 1 Wins the Race!' : 'Player 2 Wins the Race!',
               subtitle: `P1 Coins: ${st.p1.coins} · P2 Coins: ${st.p2.coins}`,
               tokensEarned: earned,
+              passed: false,
             });
-            onComplete(earned);
+            // 2-player races give tokens but don't open new levels or pals
+            onComplete(earned, false);
           } else {
             const place = 1 + st.rivals.filter((r) => r.dist >= st.goalDistance).length;
             const base = (place === 1 ? 6 : 4) + Math.floor(st.p1.coins / 3);
