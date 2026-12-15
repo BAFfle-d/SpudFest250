@@ -6,19 +6,13 @@ in `public/assets/book/` with the names below and they can be wired in.
 Format for every file: PNG, transparent background (white is fine too),
 whole character in frame, coloring-book line style to match the Tot book.
 
-## Game hosts (most important)
+## Game hosts: done
 
-These characters greet the kid before each game and cheer at the end.
-Right now only Tot, Chippy and the pirate crew have book art.
+The Mayor, the Badgers, the Owl and Captain P. Au Gratin arrived on Dec 15
+and are in the game (`public/assets/book/`, full-size copies in
+`public/assets/originals/`). With Tot and Chippy, every game host now has book art.
 
-| File | Who | Size | Notes |
-|---|---|---|---|
-| `mayor.png` | The Mayor | 1024 x 1024 | Hosts Town Cleanup. Full body, friendly wave. |
-| `badgers.png` | Mr. and Mrs. Badger together | 1024 x 1024 | Host Tic-Tac-Toe and the Critters Maze. |
-| `owl.png` | The Owl | 1024 x 1024 | Hosts I Spy, Balloon Flap and Spud Spelling. |
-| `captain.png` | Captain P. Au Gratin, alone | 1024 x 1024 | The crew picture is too busy at small sizes. |
-
-## Pal sprites (the kid's character)
+## Pal sprites (the kid's character): still needed
 
 4 families, 3 pals each. Same pose for all 12 (standing, facing forward),
 so they line up on the tic-tac-toe board and the picker. 512 x 512 each.

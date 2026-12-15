@@ -19,8 +19,20 @@ const OFFICIAL_NPC_ART: Partial<Record<NpcId, { src: string; alt: string }>> = {
     alt: 'Chippy the Third',
   },
   captain: {
-    src: '/assets/book/captain-crew.webp',
-    alt: 'Captain P. Au Gratin and Crew',
+    src: '/assets/book/captain.webp',
+    alt: 'Captain P. Au Gratin',
+  },
+  mayor: {
+    src: '/assets/book/mayor.webp',
+    alt: 'The Mayor of Robotater Town',
+  },
+  badgers: {
+    src: '/assets/book/badgers.webp',
+    alt: 'Mr. and Mrs. Badger',
+  },
+  owl: {
+    src: '/assets/book/owl.webp',
+    alt: 'The Owl',
   },
 };
 
