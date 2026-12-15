@@ -468,36 +468,90 @@ export const ISpyGame: React.FC<ISpyGameProps> = ({
         ctx.stroke();
       }
 
-      // Town Hall with Clockface & Brick Trim
+      // Official Book Town Hall: Columns, Clock Pediment, Rooster Weathervane & Potato-Shaped Glass Atrium
       ctx.fillStyle = '#FFFFFF';
+      // Main wings
       ctx.beginPath();
-      ctx.rect(372, 182, 134, 118);
+      ctx.rect(352, 186, 174, 114);
+      ctx.fill();
+      ctx.stroke();
+      // Left & right wing windows
+      ctx.strokeRect(364, 212, 18, 28);
+      ctx.strokeRect(496, 212, 18, 28);
+      // Cupola & Rooster Weathervane
+      ctx.beginPath();
+      ctx.rect(421, 94, 36, 26);
       ctx.fill();
       ctx.stroke();
       ctx.beginPath();
-      ctx.moveTo(358, 182);
-      ctx.lineTo(439, 118);
-      ctx.lineTo(520, 182);
+      ctx.arc(439, 94, 18, Math.PI, 0);
+      ctx.fill();
+      ctx.stroke();
+      // Rooster silhouette on cupola
+      ctx.beginPath();
+      ctx.moveTo(439, 76);
+      ctx.lineTo(439, 64);
+      ctx.arc(439, 60, 7, 0, Math.PI * 2);
+      ctx.stroke();
+      // Triangular Roof Pediment
+      ctx.beginPath();
+      ctx.moveTo(358, 176);
+      ctx.lineTo(439, 116);
+      ctx.lineTo(520, 176);
       ctx.closePath();
       ctx.fill();
       ctx.stroke();
-      // Clockface & hands
+      // Clockface in pediment
       ctx.beginPath();
-      ctx.arc(439, 155, 16, 0, Math.PI * 2);
+      ctx.arc(439, 142, 14, 0, Math.PI * 2);
       ctx.fill();
       ctx.stroke();
       ctx.beginPath();
-      ctx.moveTo(439, 155);
-      ctx.lineTo(439, 144);
-      ctx.moveTo(439, 155);
-      ctx.lineTo(448, 155);
+      ctx.moveTo(439, 142);
+      ctx.lineTo(439, 132);
+      ctx.moveTo(439, 142);
+      ctx.lineTo(447, 142);
       ctx.stroke();
-      // Windows & arched door
-      ctx.strokeRect(390, 202, 26, 28);
-      ctx.strokeRect(462, 202, 26, 28);
+      // TOWN HALL Sign
+      ctx.fillStyle = INK;
+      ctx.font = 'bold 11px Fredoka, sans-serif';
+      ctx.textAlign = 'center';
+      ctx.fillText('TOWN HALL', 439, 170);
+      // Tall flanking columns
+      ctx.fillStyle = '#FFFFFF';
+      ctx.fillRect(386, 176, 14, 124);
+      ctx.strokeRect(386, 176, 14, 124);
+      ctx.fillRect(478, 176, 14, 124);
+      ctx.strokeRect(478, 176, 14, 124);
+      // Potato-shaped Glass Atrium & Double Doors
       ctx.beginPath();
-      ctx.roundRect(421, 245, 36, 55, [18, 18, 0, 0]);
+      ctx.moveTo(439, 182);
+      ctx.bezierCurveTo(466, 182, 474, 212, 475, 240);
+      ctx.bezierCurveTo(476, 276, 464, 300, 439, 300);
+      ctx.bezierCurveTo(414, 300, 402, 276, 403, 240);
+      ctx.bezierCurveTo(404, 212, 412, 182, 439, 182);
+      ctx.closePath();
+      ctx.fill();
       ctx.stroke();
+      // Glass grid ribs inside potato atrium
+      ctx.beginPath();
+      ctx.moveTo(439, 182);
+      ctx.lineTo(439, 260);
+      ctx.moveTo(408, 222);
+      ctx.quadraticCurveTo(439, 216, 470, 222);
+      ctx.moveTo(404, 246);
+      ctx.quadraticCurveTo(439, 240, 474, 246);
+      ctx.stroke();
+      // Double doors
+      ctx.beginPath();
+      ctx.roundRect(421, 260, 36, 40, [14, 14, 0, 0]);
+      ctx.fill();
+      ctx.stroke();
+      ctx.beginPath();
+      ctx.moveTo(439, 260);
+      ctx.lineTo(439, 300);
+      ctx.stroke();
+
 
       // Spud Diner with Striped Awning & Roof Potato Sign
       ctx.beginPath();
@@ -726,7 +780,9 @@ export const ISpyGame: React.FC<ISpyGameProps> = ({
             </div>
             <div className="text-left">
               <div className="font-display font-bold text-base text-gray-900">
-                Find These {activeTargets.length}!
+                {activeTargets.length < board.targets.length - foundIds.length
+                  ? `Next ${activeTargets.length} Clues:`
+                  : `Find These ${activeTargets.length}!`}
               </div>
               <div className="text-xs font-bold text-gray-600">
                 {board.targets.length - foundIds.length} left · Randomized board!

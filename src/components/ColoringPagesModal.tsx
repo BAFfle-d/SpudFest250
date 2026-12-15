@@ -47,40 +47,76 @@ const COLORING_PAGES: ColoringPageDef[] = [
       ctx.stroke();
       // Tot in center
       ctx.beginPath();
-      ctx.roundRect(275, 190, 210, 175, 36);
+      ctx.roundRect(275, 165, 210, 205, 42);
+      ctx.stroke();
+      // Monitor Screen
+      ctx.beginPath();
+      ctx.roundRect(305, 192, 150, 88, 18);
+      ctx.stroke();
+      // Tot happy ^ ^ eyes & smile
+      ctx.beginPath();
+      ctx.arc(348, 232, 12, Math.PI, 0);
       ctx.stroke();
       ctx.beginPath();
-      ctx.roundRect(305, 220, 150, 95, 18);
-      ctx.stroke();
-      // Tot eyes & smile
-      ctx.beginPath();
-      ctx.arc(348, 260, 10, 0, Math.PI * 2);
-      ctx.arc(412, 260, 10, 0, Math.PI * 2);
+      ctx.arc(412, 232, 12, Math.PI, 0);
       ctx.stroke();
       ctx.beginPath();
-      ctx.arc(380, 275, 28, 0.15 * Math.PI, 0.85 * Math.PI);
+      ctx.arc(380, 244, 24, 0.15 * Math.PI, 0.85 * Math.PI);
       ctx.stroke();
+      // Chest control panel (power button, dial gauge, 3 lights matching book!)
+      ctx.beginPath();
+      ctx.roundRect(322, 292, 116, 62, 10);
+      ctx.stroke();
+      ctx.beginPath();
+      ctx.arc(352, 312, 12, 0, Math.PI * 2);
+      ctx.stroke();
+      ctx.beginPath();
+      ctx.arc(352, 338, 10, 0, Math.PI * 2);
+      ctx.stroke();
+      for (const ly of [304, 323, 342]) {
+        ctx.beginPath();
+        ctx.arc(412, ly, 7, 0, Math.PI * 2);
+        ctx.stroke();
+      }
       // Propeller beanie
       ctx.beginPath();
-      ctx.arc(380, 190, 62, Math.PI, 0);
+      ctx.arc(380, 165, 62, Math.PI, 0);
       ctx.stroke();
       ctx.beginPath();
-      ctx.moveTo(380, 128);
-      ctx.lineTo(380, 96);
+      ctx.moveTo(380, 103);
+      ctx.lineTo(380, 74);
       ctx.stroke();
       ctx.beginPath();
-      ctx.ellipse(335, 96, 44, 12, 0, 0, Math.PI * 2);
+      ctx.ellipse(335, 74, 44, 12, 0, 0, Math.PI * 2);
       ctx.stroke();
       ctx.beginPath();
-      ctx.ellipse(425, 96, 44, 12, 0, 0, Math.PI * 2);
+      ctx.ellipse(425, 74, 44, 12, 0, 0, Math.PI * 2);
       ctx.stroke();
-      // Wheels
+      // Wheels & bumper rim
       ctx.beginPath();
-      ctx.arc(325, 390, 32, 0, Math.PI * 2);
-      ctx.arc(435, 390, 32, 0, Math.PI * 2);
+      ctx.roundRect(262, 366, 236, 16, 8);
       ctx.stroke();
-      // Flowers
-      for (const fx of [110, 650]) {
+      ctx.beginPath();
+      ctx.arc(325, 396, 28, 0, Math.PI * 2);
+      ctx.stroke();
+      ctx.beginPath();
+      ctx.arc(435, 396, 28, 0, Math.PI * 2);
+      ctx.stroke();
+      // Distant Town Hall Potato-Glass Atrium on Right
+      ctx.beginPath();
+      ctx.rect(560, 310, 145, 100);
+      ctx.stroke();
+      ctx.beginPath();
+      ctx.moveTo(550, 310);
+      ctx.lineTo(632, 255);
+      ctx.lineTo(715, 310);
+      ctx.closePath();
+      ctx.stroke();
+      ctx.beginPath();
+      ctx.ellipse(632, 366, 28, 36, 0, 0, Math.PI * 2);
+      ctx.stroke();
+      // Flowers on Left
+      for (const fx of [110, 185]) {
         ctx.beginPath();
         ctx.moveTo(fx, 410);
         ctx.lineTo(fx, 330);

@@ -9,17 +9,34 @@ interface NpcArtworkProps {
 
 const INK = '#111827';
 
+const OFFICIAL_NPC_ART: Partial<Record<NpcId, { src: string; alt: string }>> = {
+  tot: {
+    src: '/assets/aistudio/NEW_TOT_20261212_034349_0000_c32d9da9.png',
+    alt: 'Tot the Potato Bot',
+  },
+  mayor: {
+    src: '/assets/aistudio/NEW_TOT_20261212_034334_0000_6271cc9a.png',
+    alt: 'The Mayor of Robotater Town',
+  },
+  captain: {
+    src: '/assets/aistudio/NEW_TOT_20261212_034435_0000_8a2ce8f0.png',
+    alt: 'Captain P. Au Gratin and Crew',
+  },
+};
+
 export const NpcArtwork: React.FC<NpcArtworkProps> = ({
   npcId,
   customSprites,
   className = 'w-24 h-24',
 }) => {
   const customSrc = customSprites?.[`npc_${npcId}`];
-  if (customSrc) {
+  const official = OFFICIAL_NPC_ART[npcId];
+
+  if (customSrc || official) {
     return (
       <img
-        src={customSrc}
-        alt={npcId}
+        src={customSrc ?? official!.src}
+        alt={official?.alt ?? npcId}
         referrerPolicy="no-referrer"
         className={`object-contain rounded-xl ${className}`}
       />

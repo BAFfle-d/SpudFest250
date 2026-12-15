@@ -10,8 +10,10 @@ import {
   checkTicTacToeWinner,
   evaluateTossLanding,
   getAvatarGameModifiers,
+  getCountingRoundsForLevel,
   getMasteredGamesCount,
   getMazeForLevel,
+  getSpellingRoundsForLevel,
   isColoringBookUnlocked,
   isMazeSolvable,
   pickFriendlyBotMove,
@@ -19,25 +21,55 @@ import {
   resolvePushableRocks,
   unlockAvatar,
 } from './arcadeLogic';
-import { getDefaultProgress, incrementGameCompleted } from '../utils/storage';
+import {
+  getCharacterProgress,
+  getDefaultProgress,
+  incrementGameCompleted,
+} from '../utils/storage';
 
-test('avatar unlocking enforces 15 Spud Token cost and deducts properly', () => {
+test('starts with 1 starter per category (4 total) and enforces upgrade costs cleanly', () => {
   const base = getDefaultProgress();
+  assert.equal(base.unlockedAvatars.length, 4);
   assert.equal(canUnlockAvatar(base, 'potato_hover'), false);
 
   const tooPoor = unlockAvatar(base, 'potato_hover');
   assert.equal(tooPoor.ok, false);
-  assert.equal(tooPoor.progress.tokens, 0);
+  assert.equal(getCharacterProgress(tooPoor.progress, 'potato_bipedal').tokens, 0);
 
   const rich = incrementGameCompleted(base, 'i_spy', 18, 1);
-  assert.equal(rich.tokens, 18);
+  assert.equal(getCharacterProgress(rich, 'potato_bipedal').tokens, 18);
   assert.equal(canUnlockAvatar(rich, 'potato_hover'), true);
 
   const unlocked = unlockAvatar(rich, 'potato_hover');
   assert.equal(unlocked.ok, true);
-  assert.equal(unlocked.progress.tokens, 3);
+  assert.equal(getCharacterProgress(unlocked.progress, 'potato_bipedal').tokens, 3);
   assert.equal(unlocked.progress.selectedAvatar, 'potato_hover');
   assert.ok(unlocked.progress.unlockedAvatars.includes('potato_hover'));
+  // Newly switched avatar starts fresh at 0!
+  assert.equal(getCharacterProgress(unlocked.progress, 'potato_hover').tokens, 0);
+});
+
+test('switching characters starts new character at 0 while keeping previous character progress intact', () => {
+  let progress = getDefaultProgress();
+  progress = incrementGameCompleted(progress, 'i_spy', 10, 3);
+  assert.equal(getCharacterProgress(progress, 'potato_bipedal').tokens, 10);
+  assert.equal(getCharacterProgress(progress, 'potato_bipedal').levelsCompleted.i_spy, 3);
+
+  // Switch to Friendly Fox
+  progress = { ...progress, selectedAvatar: 'critter_fox' };
+  assert.equal(getCharacterProgress(progress).tokens, 0);
+  assert.equal(getCharacterProgress(progress).levelsCompleted.i_spy, undefined);
+
+  // Play as Fox
+  progress = incrementGameCompleted(progress, 'spud_toss', 7, 2);
+  assert.equal(getCharacterProgress(progress, 'critter_fox').tokens, 7);
+  assert.equal(getCharacterProgress(progress, 'critter_fox').levelsCompleted.spud_toss, 2);
+
+  // Switch back to Potato Bot — keeps all its prior tokens and levels!
+  progress = { ...progress, selectedAvatar: 'potato_bipedal' };
+  assert.equal(getCharacterProgress(progress).tokens, 10);
+  assert.equal(getCharacterProgress(progress).levelsCompleted.i_spy, 3);
+  assert.equal(getCharacterProgress(progress).levelsCompleted.spud_toss, undefined);
 });
 
 test('5-level progression unlocks Coloring Book prize after 4 games reach Level 5', () => {
@@ -148,4 +180,46 @@ test('all 5 Lost Critters Maze levels start on open path and are solvable', () =
     const grid = getMazeForLevel(level);
     assert.equal(isMazeSolvable(grid, 1, 1, 3), true, `Level ${level} maze must be solvable`);
   }
+});
+
+test('Spud Spelling escalates silently across vowels/2-letter -> CVC -> th/sh/ch -> phonetic 4 -> contractions', () => {
+  const l1 = getSpellingRoundsForLevel(1);
+  assert.equal(l1.length, 5);
+  assert.ok(l1.every((w) => w.word.length <= 2));
+
+  const l2 = getSpellingRoundsForLevel(2);
+  assert.ok(l2.every((w) => w.word.length >= 2 && w.word.length <= 3));
+  assert.ok(l2.every((w) => !/(th|sh|ch)/.test(w.word)));
+
+  const l3 = getSpellingRoundsForLevel(3);
+  assert.ok(l3.some((w) => /(th|sh|ch)/.test(w.word)));
+
+  const l4 = getSpellingRoundsForLevel(4);
+  assert.ok(l4.some((w) => w.word.length === 4 && !w.word.includes("'")));
+  assert.ok(l4.every((w) => !w.word.includes("'")));
+
+  const l5 = getSpellingRoundsForLevel(5);
+  assert.ok(l5.some((w) => w.word.includes("'")));
+});
+
+test('Count the Taters covers 1-10, before/after, clocks/dozen, 0-12 number lines, and word problems', () => {
+  const c1 = getCountingRoundsForLevel(1);
+  assert.equal(c1.length, 5);
+  assert.ok(c1.every((r) => r.kind === 'count_taters' && r.answer >= 1 && r.answer <= 10));
+
+  const c2 = getCountingRoundsForLevel(2);
+  assert.ok(c2.every((r) => r.kind === 'before_after' && r.answer >= 1 && r.answer <= 10));
+
+  const c3 = getCountingRoundsForLevel(3);
+  assert.ok(c3.some((r) => r.kind === 'clock_hour'));
+  assert.ok(c3.some((r) => r.kind === 'dozen_crate'));
+  assert.ok(c3.every((r) => r.answer >= 1 && r.answer <= 12));
+
+  const c4 = getCountingRoundsForLevel(4);
+  assert.ok(c4.every((r) => r.kind === 'number_line' && r.answer >= 0 && r.answer <= 12));
+
+  const c5 = getCountingRoundsForLevel(5);
+  assert.ok(c5.some((r) => r.kind === 'word_problem'));
+  assert.ok(c5.some((r) => r.kind === 'compare_group'));
+  assert.ok(c5.every((r) => r.answer >= 0 && r.answer <= 12));
 });

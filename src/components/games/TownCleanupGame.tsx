@@ -333,16 +333,30 @@ export const TownCleanupGame: React.FC<TownCleanupGameProps> = ({
         }
       }
 
-      // Town Hall
+      // Town Hall (matching book potato-glass atrium silhouette)
       ctx.strokeStyle = INK;
       ctx.lineWidth = 3.5;
-      ctx.fillStyle = st.coloredTiles.has('4,0') ? '#22C55E' : '#FFFFFF';
-      ctx.fillRect(395, 14, 110, 62);
-      ctx.strokeRect(395, 14, 110, 62);
+      ctx.fillStyle = st.coloredTiles.has('4,0') ? '#FEF3C7' : '#FFFFFF';
+      ctx.fillRect(388, 24, 124, 54);
+      ctx.strokeRect(388, 24, 124, 54);
+      ctx.beginPath();
+      ctx.moveTo(382, 24);
+      ctx.lineTo(450, 4);
+      ctx.lineTo(518, 24);
+      ctx.closePath();
+      ctx.fillStyle = st.coloredTiles.has('4,0') ? '#EF4444' : '#FFFFFF';
+      ctx.fill();
+      ctx.stroke();
+      // Potato-shaped glass atrium
+      ctx.beginPath();
+      ctx.ellipse(450, 56, 20, 21, 0, 0, Math.PI * 2);
+      ctx.fillStyle = st.coloredTiles.has('4,0') ? '#38BDF8' : '#FFFFFF';
+      ctx.fill();
+      ctx.stroke();
       ctx.fillStyle = INK;
-      ctx.font = 'bold 13px Fredoka, sans-serif';
+      ctx.font = 'bold 11px Fredoka, sans-serif';
       ctx.textAlign = 'center';
-      ctx.fillText('TOWN HALL', 450, 50);
+      ctx.fillText('TOWN HALL', 450, 21);
 
       // Pushable Coloring-Book Boulders / Rocks
       for (const rk of st.rocks) {

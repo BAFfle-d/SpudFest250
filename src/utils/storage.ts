@@ -1,17 +1,43 @@
 import { STARTER_AVATAR_IDS } from '../data/arcadeData';
-import type { AvatarId, CustomSpritesMap, MiniGameId, PlayerProgress } from '../types/arcade';
+import type {
+  AvatarId,
+  CharacterProgress,
+  CustomSpritesMap,
+  MiniGameId,
+  PlayerProgress,
+} from '../types/arcade';
 
-const PROGRESS_KEY = 'robotater_arcade_progress_v1';
+const PROGRESS_KEY = 'robotater_arcade_progress_v2';
+const LEGACY_PROGRESS_KEY = 'robotater_arcade_progress_v1';
 const SPRITES_KEY = 'robotater_arcade_custom_sprites_v1';
+
+export function getEmptyCharacterProgress(): CharacterProgress {
+  return {
+    tokens: 0,
+    gamesCompleted: {},
+    levelsCompleted: {},
+  };
+}
 
 export function getDefaultProgress(): PlayerProgress {
   return {
-    tokens: 0,
     unlockedAvatars: [...STARTER_AVATAR_IDS],
     selectedAvatar: 'potato_bipedal',
-    gamesCompleted: {},
-    levelsCompleted: {},
+    characterProgress: {},
     muted: false,
+  };
+}
+
+export function getCharacterProgress(
+  progress: PlayerProgress,
+  avatarId: AvatarId = progress.selectedAvatar
+): CharacterProgress {
+  const saved = progress.characterProgress?.[avatarId];
+  if (!saved) return getEmptyCharacterProgress();
+  return {
+    tokens: typeof saved.tokens === 'number' && saved.tokens >= 0 ? Math.floor(saved.tokens) : 0,
+    gamesCompleted: saved.gamesCompleted ?? {},
+    levelsCompleted: saved.levelsCompleted ?? {},
   };
 }
 
@@ -20,9 +46,17 @@ export function loadProgress(): PlayerProgress {
   if (typeof window === 'undefined') return defaults;
 
   try {
-    const raw = window.localStorage.getItem(PROGRESS_KEY);
+    const raw =
+      window.localStorage.getItem(PROGRESS_KEY) ??
+      window.localStorage.getItem(LEGACY_PROGRESS_KEY);
     if (!raw) return defaults;
-    const parsed = JSON.parse(raw) as Partial<PlayerProgress>;
+
+    const parsed = JSON.parse(raw) as Partial<PlayerProgress> & {
+      tokens?: number;
+      gamesCompleted?: Partial<Record<MiniGameId, number>>;
+      levelsCompleted?: Partial<Record<MiniGameId, number>>;
+    };
+
     const unlockedSet = new Set<AvatarId>([
       ...STARTER_AVATAR_IDS,
       ...(Array.isArray(parsed.unlockedAvatars) ? parsed.unlockedAvatars : []),
@@ -32,12 +66,31 @@ export function loadProgress(): PlayerProgress {
         ? parsed.selectedAvatar
         : defaults.selectedAvatar;
 
+    const characterProgress: Partial<Record<AvatarId, CharacterProgress>> = {
+      ...(parsed.characterProgress ?? {}),
+    };
+
+    // Migrate legacy single-save data cleanly if v1 existed
+    if (
+      !parsed.characterProgress &&
+      (typeof parsed.tokens === 'number' ||
+        parsed.gamesCompleted ||
+        parsed.levelsCompleted)
+    ) {
+      characterProgress[selected] = {
+        tokens:
+          typeof parsed.tokens === 'number' && parsed.tokens >= 0
+            ? Math.floor(parsed.tokens)
+            : 0,
+        gamesCompleted: parsed.gamesCompleted ?? {},
+        levelsCompleted: parsed.levelsCompleted ?? {},
+      };
+    }
+
     return {
-      tokens: typeof parsed.tokens === 'number' && parsed.tokens >= 0 ? Math.floor(parsed.tokens) : 0,
       unlockedAvatars: Array.from(unlockedSet),
       selectedAvatar: selected,
-      gamesCompleted: parsed.gamesCompleted ?? {},
-      levelsCompleted: parsed.levelsCompleted ?? {},
+      characterProgress,
       muted: Boolean(parsed.muted),
     };
   } catch {
@@ -82,18 +135,26 @@ export function incrementGameCompleted(
   level = 1
 ): PlayerProgress {
   const safeEarned = Math.max(1, Math.round(earnedTokens));
-  const prevCount = progress.gamesCompleted[gameId] ?? 0;
-  const prevBestLevel = progress.levelsCompleted[gameId] ?? 0;
+  const currentChar = getCharacterProgress(progress, progress.selectedAvatar);
+  const prevCount = currentChar.gamesCompleted[gameId] ?? 0;
+  const prevBestLevel = currentChar.levelsCompleted[gameId] ?? 0;
+
   return {
     ...progress,
-    tokens: progress.tokens + safeEarned,
-    gamesCompleted: {
-      ...progress.gamesCompleted,
-      [gameId]: prevCount + 1,
-    },
-    levelsCompleted: {
-      ...progress.levelsCompleted,
-      [gameId]: Math.max(prevBestLevel, Math.min(5, Math.max(1, level))),
+    characterProgress: {
+      ...progress.characterProgress,
+      [progress.selectedAvatar]: {
+        tokens: currentChar.tokens + safeEarned,
+        gamesCompleted: {
+          ...currentChar.gamesCompleted,
+          [gameId]: prevCount + 1,
+        },
+        levelsCompleted: {
+          ...currentChar.levelsCompleted,
+          [gameId]: Math.max(prevBestLevel, Math.min(5, Math.max(1, level))),
+        },
+      },
     },
   };
 }
+

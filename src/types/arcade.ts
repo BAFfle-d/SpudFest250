@@ -30,7 +30,9 @@ export type MiniGameId =
   | 'spud_diner'
   | 'town_cleanup'
   | 'critters_maze'
-  | 'balloon_flap';
+  | 'balloon_flap'
+  | 'spud_spelling'
+  | 'count_taters';
 
 export type SpriteSlotId = AvatarId | `npc_${NpcId}` | 'town_map';
 
@@ -78,6 +80,8 @@ export interface MiniGameDef {
   landmarkName: string;
   hostId: NpcId;
   introLine: string;
+  howToPlaySteps: string[];
+  victorySpeech: string;
   controlsHint: string;
   usesPlayerAvatar: boolean;
   supportsTwoPlayer?: boolean;
@@ -90,11 +94,16 @@ export type GuestCritterId = 'bunny' | 'puppy' | 'squirrel';
 
 export type PlayMode = '1p' | '2p';
 
-export interface PlayerProgress {
+export interface CharacterProgress {
   tokens: number;
-  unlockedAvatars: AvatarId[];
-  selectedAvatar: AvatarId;
   gamesCompleted: Partial<Record<MiniGameId, number>>;
   levelsCompleted: Partial<Record<MiniGameId, number>>;
+}
+
+export interface PlayerProgress {
+  unlockedAvatars: AvatarId[];
+  selectedAvatar: AvatarId;
+  characterProgress: Partial<Record<AvatarId, CharacterProgress>>;
   muted: boolean;
 }
+

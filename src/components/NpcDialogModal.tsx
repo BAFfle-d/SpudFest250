@@ -1,6 +1,6 @@
 import React, { useEffect, useState } from 'react';
-import { Lock, Play, Star, User, Users, X } from 'lucide-react';
-import { LEVEL_NAMES, MAX_GAME_LEVEL, NPCS } from '../data/arcadeData';
+import { BookOpenCheck, Lock, Play, Star, User, Users, X } from 'lucide-react';
+import { LEVEL_NAMES, MAX_GAME_LEVEL, MINI_GAMES, NPCS } from '../data/arcadeData';
 import type { CustomSpritesMap, MiniGameDef, PlayMode } from '../types/arcade';
 import { soundManager } from '../utils/sound';
 import { NpcArtwork } from './artwork/NpcArtwork';
@@ -35,20 +35,20 @@ export const NpcDialogModal: React.FC<NpcDialogModalProps> = ({
 
   return (
     <div
-      className="fixed inset-0 z-40 flex items-center justify-center p-4 bg-black/50"
+      className="fixed inset-0 z-40 flex items-center justify-center p-3 sm:p-4 bg-black/50"
       role="dialog"
       aria-modal="true"
       aria-label={`${game.title} hosted by ${host.name}`}
     >
-      <div className="w-full max-w-lg bg-white ink-border ink-shadow rounded-3xl overflow-hidden animate-[popIn_0.16s_ease-out]">
+      <div className="w-full max-w-xl max-h-[92vh] bg-white ink-border ink-shadow rounded-3xl overflow-hidden flex flex-col animate-[popIn_0.16s_ease-out]">
         {/* Header strip */}
         <div
-          className="px-5 py-3.5 border-b-4 border-gray-900 flex items-center justify-between"
+          className="px-5 py-3.5 border-b-4 border-gray-900 flex items-center justify-between shrink-0"
           style={{ backgroundColor: host.bgColor }}
         >
           <div>
             <div className="text-xs font-extrabold text-gray-700">
-              {game.landmarkName} · Game {game.number} of 8
+              {game.landmarkName} · Game {game.number} of {MINI_GAMES.length}
             </div>
             <h2 className="font-display font-bold text-2xl text-gray-900">
               {game.title}
@@ -67,24 +67,64 @@ export const NpcDialogModal: React.FC<NpcDialogModalProps> = ({
           </button>
         </div>
 
-        {/* Host Dialogue Body */}
-        <div className="p-5 space-y-4">
-          <div className="flex flex-col sm:flex-row items-center gap-4">
-            <div
-              className="w-24 h-24 rounded-2xl ink-border-sm p-2 shrink-0 flex items-center justify-center"
-              style={{ backgroundColor: host.bgColor }}
-            >
-              <NpcArtwork npcId={host.id} customSprites={customSprites} className="w-full h-full" />
+        {/* Scrollable Host Guidepost Body */}
+        <div className="p-4 sm:p-5 space-y-3.5 overflow-y-auto">
+          {/* Host Character Guidepost Greeting */}
+          <div className="flex flex-col sm:flex-row items-center gap-3.5">
+            <div className="flex flex-col items-center shrink-0">
+              <div
+                className="w-24 h-24 sm:w-28 sm:h-28 rounded-2xl ink-border-sm p-2 flex items-center justify-center"
+                style={{ backgroundColor: host.bgColor }}
+              >
+                <NpcArtwork npcId={host.id} customSprites={customSprites} className="w-full h-full" />
+              </div>
+              <span className="text-[11px] font-extrabold text-gray-700 mt-1 text-center">
+                {host.role}
+              </span>
             </div>
 
             <div className="flex-1 bg-yellow-50 ink-border-sm rounded-2xl p-3.5 text-left">
               <div className="font-display font-bold text-base text-gray-900">
-                {host.name} says:
+                {host.name} welcomes you:
               </div>
               <p className="text-sm sm:text-base font-bold text-gray-800 mt-1 leading-snug">
                 &ldquo;{game.introLine}&rdquo;
               </p>
             </div>
+          </div>
+
+          {/* Rules Taught by the Host Character */}
+          <div
+            className="bg-white ink-border-sm rounded-2xl p-3.5 space-y-2"
+            data-testid="guidepost-rules"
+          >
+            <div className="flex items-center justify-between gap-2">
+              <div className="flex items-center gap-1.5 font-display font-bold text-sm sm:text-base text-gray-900">
+                <BookOpenCheck className="w-4 h-4 text-purple-700 shrink-0" />
+                <span>How to Play ({host.name}&apos;s Rules):</span>
+              </div>
+              <div className="flex items-center gap-1 text-xs font-extrabold text-gray-900 shrink-0">
+                <SpudTokenIcon className="w-4 h-4" />
+                <span>{game.rewardRange}</span>
+              </div>
+            </div>
+
+            <ol className="space-y-1.5">
+              {game.howToPlaySteps.map((step, idx) => (
+                <li
+                  key={idx}
+                  className="flex items-start gap-2 text-xs sm:text-sm font-bold text-gray-800"
+                >
+                  <span
+                    className="w-5 h-5 rounded-full ink-border-sm flex items-center justify-center font-display font-bold text-[11px] text-gray-900 shrink-0 mt-0.5"
+                    style={{ backgroundColor: host.bgColor }}
+                  >
+                    {idx + 1}
+                  </span>
+                  <span className="leading-snug">{step}</span>
+                </li>
+              ))}
+            </ol>
           </div>
 
           {/* 5-Level Selector */}
@@ -173,19 +213,8 @@ export const NpcDialogModal: React.FC<NpcDialogModalProps> = ({
             </div>
           )}
 
-          <div className="bg-gray-50 ink-border-sm rounded-2xl p-3 flex flex-col sm:flex-row sm:items-center justify-between gap-2 text-xs sm:text-sm font-bold text-gray-800">
-            <div>
-              <span className="text-gray-600">Controls: </span>
-              <span>{game.controlsHint}</span>
-            </div>
-            <div className="flex items-center gap-1.5 shrink-0 text-gray-900">
-              <SpudTokenIcon className="w-5 h-5" />
-              <span>{game.rewardRange}</span>
-            </div>
-          </div>
-
           {/* Big Green PLAY Button */}
-          <div className="flex items-center gap-3">
+          <div className="flex items-center gap-3 pt-1">
             <button
               type="button"
               onClick={() => {
@@ -203,7 +232,7 @@ export const NpcDialogModal: React.FC<NpcDialogModalProps> = ({
                 soundManager.playChime();
                 onPlay(game, selectedLevel, playMode);
               }}
-              className="flex-1 ink-btn bg-emerald-400 hover:bg-emerald-500 rounded-2xl px-6 py-3.5 font-display font-bold text-2xl text-gray-900 cursor-pointer flex items-center justify-center gap-2"
+              className="flex-1 ink-btn bg-emerald-400 hover:bg-emerald-500 rounded-2xl px-6 py-3.5 font-display font-bold text-xl sm:text-2xl text-gray-900 cursor-pointer flex items-center justify-center gap-2"
             >
               <Play className="w-6 h-6 fill-gray-900" />
               PLAY LEVEL {selectedLevel}!
@@ -214,3 +243,4 @@ export const NpcDialogModal: React.FC<NpcDialogModalProps> = ({
     </div>
   );
 };
+

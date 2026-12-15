@@ -86,22 +86,27 @@ function renderAvatarSvgBody(avatarId: AvatarId): React.ReactNode {
             stroke={INK}
             strokeWidth="3.8"
           />
-          {/* Glowing cyan screen face */}
-          <rect x="31" y="29" width="38" height="26" rx="7" fill="#22D3EE" stroke={INK} strokeWidth="3.2" />
-          <circle cx="42" cy="40" r="3.2" fill={INK} />
-          <circle cx="58" cy="40" r="3.2" fill={INK} />
-          <path d="M43 47 Q50 53 57 47" fill="none" stroke={INK} strokeWidth="3" strokeLinecap="round" />
-          {/* Chest dial */}
-          <circle cx="50" cy="65" r="5" fill="#EF4444" stroke={INK} strokeWidth="2.8" />
+          {/* Glowing dark-bezel cyan screen face matching book style */}
+          <rect x="30" y="28" width="40" height="26" rx="7" fill="#0F172A" stroke={INK} strokeWidth="3.2" />
+          <path d="M38 40 Q42 35 46 40" fill="none" stroke="#22D3EE" strokeWidth="3.2" strokeLinecap="round" />
+          <path d="M54 40 Q58 35 62 40" fill="none" stroke="#22D3EE" strokeWidth="3.2" strokeLinecap="round" />
+          <path d="M43 47 Q50 53 57 47" fill="none" stroke="#22D3EE" strokeWidth="3.2" strokeLinecap="round" />
+          {/* Chest control dial */}
+          <rect x="37" y="57" width="26" height="14" rx="4" fill="#E2E8F0" stroke={INK} strokeWidth="2.5" />
+          <circle cx="44" cy="64" r="3.5" fill="#EF4444" stroke={INK} strokeWidth="1.8" />
+          <circle cx="54" cy="61" r="2" fill="#FACC15" />
+          <circle cx="54" cy="67" r="2" fill="#22C55E" />
         </g>
       );
 
     case 'potato_wheeled':
       return (
         <g>
-          {/* Antenna */}
-          <line x1="50" y1="15" x2="50" y2="6" stroke={INK} strokeWidth="3.5" strokeLinecap="round" />
-          <circle cx="50" cy="6" r="4" fill="#22C55E" stroke={INK} strokeWidth="3" />
+          {/* Red/Yellow/Blue Propeller Beanie matching book style */}
+          <line x1="50" y1="16" x2="50" y2="7" stroke={INK} strokeWidth="3.5" strokeLinecap="round" />
+          <ellipse cx="38" cy="7" rx="12" ry="3.5" fill="#CBD5E1" stroke={INK} strokeWidth="2.5" />
+          <ellipse cx="62" cy="7" rx="12" ry="3.5" fill="#CBD5E1" stroke={INK} strokeWidth="2.5" />
+          <circle cx="50" cy="7" r="4" fill="#FACC15" stroke={INK} strokeWidth="2.5" />
           {/* Potato body */}
           <path
             d="M50 15 C72 15 79 34 77 54 C75 68 65 72 50 72 C35 72 25 68 23 54 C21 34 28 15 50 15 Z"
@@ -109,19 +114,23 @@ function renderAvatarSvgBody(avatarId: AvatarId): React.ReactNode {
             stroke={INK}
             strokeWidth="3.8"
           />
+          <path d="M31 24 Q50 10 69 24 Z" fill="#EF4444" stroke={INK} strokeWidth="3" />
+          <path d="M43 24 Q50 13 57 24 Z" fill="#3B82F6" stroke={INK} strokeWidth="2.2" />
           {/* Axle & colorful wheels */}
           <rect x="24" y="70" width="52" height="9" rx="4" fill="#94A3B8" stroke={INK} strokeWidth="3" />
           <circle cx="31" cy="83" r="10" fill="#EF4444" stroke={INK} strokeWidth="3.5" />
           <circle cx="31" cy="83" r="3.5" fill="#FEF08A" stroke={INK} strokeWidth="2.5" />
           <circle cx="69" cy="83" r="10" fill="#3B82F6" stroke={INK} strokeWidth="3.5" />
           <circle cx="69" cy="83" r="3.5" fill="#FEF08A" stroke={INK} strokeWidth="2.5" />
-          {/* Cyan face */}
-          <rect x="31" y="28" width="38" height="25" rx="7" fill="#22D3EE" stroke={INK} strokeWidth="3.2" />
-          <circle cx="42" cy="39" r="3.2" fill={INK} />
-          <circle cx="58" cy="39" r="3.2" fill={INK} />
-          <path d="M42 46 Q50 52 58 46" fill="none" stroke={INK} strokeWidth="3" strokeLinecap="round" />
-          {/* Racing stripe */}
-          <rect x="37" y="59" width="26" height="6" rx="3" fill="#22C55E" stroke={INK} strokeWidth="2.5" />
+          {/* Dark screen with glowing cyan face */}
+          <rect x="30" y="28" width="40" height="25" rx="7" fill="#0F172A" stroke={INK} strokeWidth="3.2" />
+          <path d="M38 39 Q42 34 46 39" fill="none" stroke="#22D3EE" strokeWidth="3" strokeLinecap="round" />
+          <path d="M54 39 Q58 34 62 39" fill="none" stroke="#22D3EE" strokeWidth="3" strokeLinecap="round" />
+          <path d="M42 46 Q50 51 58 46" fill="none" stroke="#22D3EE" strokeWidth="3" strokeLinecap="round" />
+          {/* Chest control panel */}
+          <rect x="37" y="56" width="26" height="12" rx="3" fill="#E2E8F0" stroke={INK} strokeWidth="2.4" />
+          <circle cx="44" cy="62" r="3" fill="#EF4444" stroke={INK} strokeWidth="1.5" />
+          <circle cx="55" cy="62" r="2.5" fill="#22C55E" />
         </g>
       );
 
@@ -457,17 +466,17 @@ export function drawAvatarOnCanvas(
     ctx.lineWidth = 4.5;
     ctx.strokeStyle = INK;
     ctx.stroke();
-    // Cyan face screen
-    drawRoundRect(-20, -18, 40, 24, 7, '#22D3EE', 3.5);
-    ctx.fillStyle = INK;
+    // Dark monitor screen with glowing cyan face matching book style
+    drawRoundRect(-20, -18, 40, 24, 7, '#0F172A', 3.5);
+    ctx.fillStyle = '#22D3EE';
     ctx.beginPath();
-    ctx.arc(-9, -7, 3.2, 0, Math.PI * 2);
-    ctx.arc(9, -7, 3.2, 0, Math.PI * 2);
+    ctx.arc(-9, -7, 3.4, 0, Math.PI * 2);
+    ctx.arc(9, -7, 3.4, 0, Math.PI * 2);
     ctx.fill();
     ctx.beginPath();
     ctx.arc(0, -2, 7, 0.15 * Math.PI, 0.85 * Math.PI);
     ctx.lineWidth = 3;
-    ctx.strokeStyle = INK;
+    ctx.strokeStyle = '#22D3EE';
     ctx.stroke();
     // Wheels or feet
     if (avatarId === 'potato_wheeled') {

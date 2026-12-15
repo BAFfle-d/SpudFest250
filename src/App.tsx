@@ -6,10 +6,12 @@ import { SpriteCustomizer } from './components/SpriteCustomizer';
 import { TopNavBar } from './components/TopNavBar';
 import { TownMapHub } from './components/TownMapHub';
 import { BalloonFlapGame } from './components/games/BalloonFlapGame';
+import { CountTatersGame } from './components/games/CountTatersGame';
 import { ISpyGame } from './components/games/ISpyGame';
 import { LoadedSpudDinerGame } from './components/games/LoadedSpudDinerGame';
 import { LostCrittersMazeGame } from './components/games/LostCrittersMazeGame';
 import { PirateBoatRaceGame } from './components/games/PirateBoatRaceGame';
+import { SpudSpellingGame } from './components/games/SpudSpellingGame';
 import { SpudTossGame } from './components/games/SpudTossGame';
 import { TicTacToeGame } from './components/games/TicTacToeGame';
 import { TownCleanupGame } from './components/games/TownCleanupGame';
@@ -29,6 +31,7 @@ import type {
 } from './types/arcade';
 import { soundManager } from './utils/sound';
 import {
+  getCharacterProgress,
   incrementGameCompleted,
   loadCustomSprites,
   loadProgress,
@@ -57,6 +60,7 @@ export default function App() {
   const [isCustomizerOpen, setIsCustomizerOpen] = useState(false);
   const [isColoringBookOpen, setIsColoringBookOpen] = useState(false);
 
+  const activeChar = getCharacterProgress(progress, progress.selectedAvatar);
   const masteredCount = getMasteredGamesCount(progress);
   const coloringUnlocked = isColoringBookUnlocked(progress);
 
@@ -161,13 +165,17 @@ export default function App() {
         return <LostCrittersMazeGame {...commonProps} />;
       case 'balloon_flap':
         return <BalloonFlapGame {...commonProps} />;
+      case 'spud_spelling':
+        return <SpudSpellingGame {...commonProps} />;
+      case 'count_taters':
+        return <CountTatersGame {...commonProps} />;
     }
   };
 
   return (
     <div className="min-h-screen flex flex-col bg-white text-gray-900">
       <TopNavBar
-        tokens={progress.tokens}
+        tokens={activeChar.tokens}
         selectedAvatar={progress.selectedAvatar}
         customSprites={customSprites}
         muted={progress.muted}
@@ -189,9 +197,7 @@ export default function App() {
       <main className="flex-1 flex flex-col">
         {view === 'avatar' && (
           <AvatarSelector
-            tokens={progress.tokens}
-            unlockedAvatars={progress.unlockedAvatars}
-            selectedAvatar={progress.selectedAvatar}
+            progress={progress}
             customSprites={customSprites}
             onSelectAvatar={handleSelectAvatar}
             onUnlockAvatar={handleUnlockAvatar}
@@ -202,8 +208,8 @@ export default function App() {
         {view === 'hub' && (
           <TownMapHub
             customSprites={customSprites}
-            gamesCompleted={progress.gamesCompleted}
-            levelsCompleted={progress.levelsCompleted}
+            gamesCompleted={activeChar.gamesCompleted}
+            levelsCompleted={activeChar.levelsCompleted}
             masteredGamesCount={masteredCount}
             coloringBookUnlocked={coloringUnlocked}
             onOpenColoringBook={() => setIsColoringBookOpen(true)}
@@ -216,7 +222,7 @@ export default function App() {
 
       <NpcDialogModal
         game={pendingGame}
-        bestLevelCompleted={pendingGame ? progress.levelsCompleted[pendingGame.id] ?? 0 : 0}
+        bestLevelCompleted={pendingGame ? activeChar.levelsCompleted[pendingGame.id] ?? 0 : 0}
         customSprites={customSprites}
         onClose={() => setPendingGame(null)}
         onPlay={(game, level, playMode) => {
