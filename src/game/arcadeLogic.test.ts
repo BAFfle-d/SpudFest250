@@ -17,6 +17,14 @@ import {
   isColoringBookUnlocked,
   isMazeSolvable,
   pickFriendlyBotMove,
+  pickPerfectBotMove,
+  isTicTacToePass,
+  applyEarnedTierUnlocks,
+  getTierUnlockStatus,
+  SPELLING_THREE_LETTER_WORDS,
+  SPELLING_FOUR_LETTER_WORDS,
+  SPELLING_SENTENCES,
+  type TicTacCell,
   pickRandomizedIds,
   resolvePushableRocks,
   unlockAvatar,
@@ -26,34 +34,47 @@ import {
   getDefaultProgress,
   incrementGameCompleted,
 } from '../utils/storage';
+import { MINI_GAMES } from '../data/arcadeData';
 
-test('starts with 1 starter per category (4 total) and enforces upgrade costs cleanly', () => {
+test('starts with 1 starter per family and unlocks the next tier by beating every game', () => {
   const base = getDefaultProgress();
   assert.equal(base.unlockedAvatars.length, 4);
-  assert.equal(canUnlockAvatar(base, 'potato_hover'), false);
+  assert.equal(canUnlockAvatar(base, 'potato_kid'), false);
+  assert.equal(unlockAvatar(base, 'potato_kid').ok, false);
+  // Tier 3 never skips tier 2
+  assert.equal(canUnlockAvatar(base, 'potato_councillor'), false);
 
-  const tooPoor = unlockAvatar(base, 'potato_hover');
-  assert.equal(tooPoor.ok, false);
-  assert.equal(getCharacterProgress(tooPoor.progress, 'potato_bipedal').tokens, 0);
+  let progress = base;
+  const ids = MINI_GAMES.map((g) => g.id);
+  for (const id of ids.slice(0, ids.length - 1)) {
+    progress = incrementGameCompleted(progress, id, 5, 1);
+  }
+  assert.equal(getTierUnlockStatus(progress, 'potato_kid').beaten, ids.length - 1);
+  assert.equal(canUnlockAvatar(progress, 'potato_kid'), false);
 
-  const rich = incrementGameCompleted(base, 'i_spy', 18, 1);
-  assert.equal(getCharacterProgress(rich, 'potato_bipedal').tokens, 18);
-  assert.equal(canUnlockAvatar(rich, 'potato_hover'), true);
+  // A loss or a 2-player match gives tokens but no pass
+  const lost = incrementGameCompleted(progress, ids[ids.length - 1], 3, 1, false);
+  assert.equal(canUnlockAvatar(lost, 'potato_kid'), false);
 
-  const unlocked = unlockAvatar(rich, 'potato_hover');
-  assert.equal(unlocked.ok, true);
-  assert.equal(getCharacterProgress(unlocked.progress, 'potato_bipedal').tokens, 3);
-  assert.equal(unlocked.progress.selectedAvatar, 'potato_hover');
-  assert.ok(unlocked.progress.unlockedAvatars.includes('potato_hover'));
-  // Newly switched avatar starts fresh at 0!
-  assert.equal(getCharacterProgress(unlocked.progress, 'potato_hover').tokens, 0);
+  progress = incrementGameCompleted(progress, ids[ids.length - 1], 5, 1);
+  assert.equal(canUnlockAvatar(progress, 'potato_kid'), true);
+  assert.equal(canUnlockAvatar(progress, 'potato_councillor'), false);
+
+  const earned = applyEarnedTierUnlocks(progress);
+  assert.deepEqual(earned.newlyUnlocked, ['potato_kid']);
+  assert.ok(earned.progress.unlockedAvatars.includes('potato_kid'));
+  // Unlocking costs no tokens; the new pal starts fresh
+  assert.equal(getCharacterProgress(earned.progress, 'potato_chef').tokens, 5 * ids.length);
+  assert.equal(getCharacterProgress(earned.progress, 'potato_kid').tokens, 0);
+  // Other families are untouched
+  assert.equal(earned.progress.unlockedAvatars.includes('pirate_cook'), false);
 });
 
 test('switching characters starts new character at 0 while keeping previous character progress intact', () => {
   let progress = getDefaultProgress();
   progress = incrementGameCompleted(progress, 'i_spy', 10, 3);
-  assert.equal(getCharacterProgress(progress, 'potato_bipedal').tokens, 10);
-  assert.equal(getCharacterProgress(progress, 'potato_bipedal').levelsCompleted.i_spy, 3);
+  assert.equal(getCharacterProgress(progress, 'potato_chef').tokens, 10);
+  assert.equal(getCharacterProgress(progress, 'potato_chef').levelsCompleted.i_spy, 3);
 
   // Switch to Friendly Fox
   progress = { ...progress, selectedAvatar: 'critter_fox' };
@@ -66,7 +87,7 @@ test('switching characters starts new character at 0 while keeping previous char
   assert.equal(getCharacterProgress(progress, 'critter_fox').levelsCompleted.spud_toss, 2);
 
   // Switch back to Potato Bot — keeps all its prior tokens and levels!
-  progress = { ...progress, selectedAvatar: 'potato_bipedal' };
+  progress = { ...progress, selectedAvatar: 'potato_chef' };
   assert.equal(getCharacterProgress(progress).tokens, 10);
   assert.equal(getCharacterProgress(progress).levelsCompleted.i_spy, 3);
   assert.equal(getCharacterProgress(progress).levelsCompleted.spud_toss, undefined);
@@ -94,11 +115,11 @@ test('avatar perks grant game-specific bonuses and higher levels grant more toke
   assert.ok(foxISpy.hitRadiusBonus > 0);
   assert.equal(foxISpy.bonusTokens, 2);
 
-  const deckhandBoat = getAvatarGameModifiers('pirate_deckhand', 'boat_race');
+  const deckhandBoat = getAvatarGameModifiers('pirate_crew', 'boat_race');
   assert.ok(deckhandBoat.speedMultiplier > 1);
 
-  const lvl1 = calculateLevelTokenReward(4, 1, 'potato_bipedal', 'i_spy');
-  const lvl5 = calculateLevelTokenReward(4, 5, 'potato_bipedal', 'i_spy');
+  const lvl1 = calculateLevelTokenReward(4, 1, 'potato_chef', 'i_spy');
+  const lvl5 = calculateLevelTokenReward(4, 5, 'potato_chef', 'i_spy');
   assert.ok(lvl5 > lvl1);
 });
 
@@ -127,13 +148,70 @@ test('Tic-Tac-Toe detects row, diagonal, and draw outcomes', () => {
 });
 
 test('friendly bot always picks an open cell when available across levels', () => {
-  const board = [
-    'player', 'bot', 'player',
-    null, 'bot', null,
-    null, 'player', null,
-  ] as const;
-  const move = pickFriendlyBotMove([...board], () => 0.99, 5);
-  assert.ok([3, 5, 6, 8].includes(move));
+  const board: TicTacCell[] = ['player', 'bot', 'player', null, 'bot', null, 'player', null, null];
+  for (let level = 1; level <= 5; level++) {
+    const move = pickFriendlyBotMove([...board], Math.random, level);
+    assert.ok(move >= 0 && board[move] === null);
+  }
+});
+
+function playBadgersVsRandomKid(level: number, games: number, rng: () => number) {
+  let kidWins = 0;
+  let badgerWins = 0;
+  for (let g = 0; g < games; g++) {
+    const board: TicTacCell[] = Array(9).fill(null);
+    let turn: 'player' | 'bot' = 'player';
+    for (;;) {
+      const res = checkTicTacToeWinner(board);
+      if (res.winner) {
+        if (res.winner === 'player') kidWins++;
+        if (res.winner === 'bot') badgerWins++;
+        break;
+      }
+      if (turn === 'player') {
+        // A sensible kid: takes a win, else blocks, else taps anywhere
+        const empty = board.map((v, i) => (v === null ? i : -1)).filter((i) => i >= 0);
+        const finish = (who: 'player' | 'bot') =>
+          empty.find((i) => {
+            const n = [...board];
+            n[i] = who;
+            return checkTicTacToeWinner(n).winner === who;
+          });
+        const idx = finish('player') ?? finish('bot') ?? empty[Math.floor(rng() * empty.length)];
+        board[idx] = 'player';
+        turn = 'bot';
+      } else {
+        board[pickFriendlyBotMove(board, rng, level)] = 'bot';
+        turn = 'player';
+      }
+    }
+  }
+  return { kidWins, badgerWins };
+}
+
+test('Badgers get harder each level but Level 5 can still be beaten', () => {
+  let seed = 42;
+  const rng = () => {
+    seed = (seed * 1103515245 + 12345) % 2147483648;
+    return seed / 2147483648;
+  };
+  const results = [1, 2, 3, 4, 5].map((lvl) => playBadgersVsRandomKid(lvl, 400, rng));
+  for (let i = 1; i < results.length; i++) {
+    assert.ok(
+      results[i].kidWins <= results[i - 1].kidWins + 10,
+      `level ${i + 1} should not be easier than level ${i}`
+    );
+  }
+  assert.ok(results[0].kidWins > results[4].kidWins * 2, 'Level 1 is much easier than Level 5');
+  assert.ok(results[4].kidWins > 0, 'Level 5 is still beatable');
+  assert.ok(isTicTacToePass('draw') && isTicTacToePass('player') && !isTicTacToePass('bot'));
+});
+
+test('perfect bot takes a win and blocks', () => {
+  const winBoard: TicTacCell[] = ['bot', 'bot', null, 'player', 'player', null, null, null, null];
+  assert.equal(pickPerfectBotMove(winBoard), 2);
+  const blockBoard: TicTacCell[] = ['player', 'player', null, null, 'bot', null, null, null, null];
+  assert.equal(pickPerfectBotMove(blockBoard), 2);
 });
 
 test('Spud Diner order matching checks toppings in order', () => {
@@ -182,44 +260,58 @@ test('all 5 Lost Critters Maze levels start on open path and are solvable', () =
   }
 });
 
-test('Spud Spelling escalates silently across vowels/2-letter -> CVC -> th/sh/ch -> phonetic 4 -> contractions', () => {
-  const l1 = getSpellingRoundsForLevel(1);
-  assert.equal(l1.length, 5);
-  assert.ok(l1.every((w) => w.word.length <= 2));
+test('Spud Spelling asks one skill per level and every word has a picture word', () => {
+  const kinds = [1, 2, 3, 4, 5].map((lvl) => getSpellingRoundsForLevel(lvl));
+  for (const rounds of kinds) assert.equal(rounds.length, 5);
 
-  const l2 = getSpellingRoundsForLevel(2);
-  assert.ok(l2.every((w) => w.word.length >= 2 && w.word.length <= 3));
-  assert.ok(l2.every((w) => !/(th|sh|ch)/.test(w.word)));
+  for (const r of kinds[0]) {
+    assert.equal(r.kind, 'missing_letter');
+    assert.equal(r.word.length, 3);
+    assert.equal(r.missingIndex, 0);
+    assert.equal(r.letterChoices?.length, 3);
+    assert.ok(r.letterChoices?.includes(r.word[0]));
+  }
+  for (const r of kinds[1]) {
+    assert.equal(r.missingIndex, 1);
+    assert.ok(r.letterChoices?.every((c) => 'aeiou'.includes(c)));
+    assert.ok(r.letterChoices?.includes(r.word[1]));
+  }
+  for (const [lvl, len] of [[2, 3], [3, 4]] as const) {
+    for (const r of kinds[lvl]) {
+      assert.equal(r.kind, 'unscramble');
+      assert.equal(r.word.length, len);
+      // Only the word's own letters, and never already solved
+      assert.deepEqual([...(r.tiles ?? [])].sort(), r.word.split('').sort());
+      assert.notEqual(r.tiles?.join(''), r.word);
+    }
+  }
+  for (const r of kinds[4]) {
+    assert.equal(r.kind, 'sentence');
+    assert.equal(r.wordChoices?.length, 3);
+    assert.ok(r.wordChoices?.includes(r.word));
+    assert.equal(new Set(r.wordChoices).size, 3);
+  }
 
-  const l3 = getSpellingRoundsForLevel(3);
-  assert.ok(l3.some((w) => /(th|sh|ch)/.test(w.word)));
-
-  const l4 = getSpellingRoundsForLevel(4);
-  assert.ok(l4.some((w) => w.word.length === 4 && !w.word.includes("'")));
-  assert.ok(l4.every((w) => !w.word.includes("'")));
-
-  const l5 = getSpellingRoundsForLevel(5);
-  assert.ok(l5.some((w) => w.word.includes("'")));
+  const allWords = [...SPELLING_THREE_LETTER_WORDS, ...SPELLING_FOUR_LETTER_WORDS] as string[];
+  for (const s of SPELLING_SENTENCES) assert.ok(allWords.includes(s.answer), s.answer);
 });
 
-test('Count the Taters covers 1-10, before/after, clocks/dozen, 0-12 number lines, and word problems', () => {
-  const c1 = getCountingRoundsForLevel(1);
-  assert.equal(c1.length, 5);
-  assert.ok(c1.every((r) => r.kind === 'count_taters' && r.answer >= 1 && r.answer <= 10));
-
-  const c2 = getCountingRoundsForLevel(2);
-  assert.ok(c2.every((r) => r.kind === 'before_after' && r.answer >= 1 && r.answer <= 10));
-
-  const c3 = getCountingRoundsForLevel(3);
-  assert.ok(c3.some((r) => r.kind === 'clock_hour'));
-  assert.ok(c3.some((r) => r.kind === 'dozen_crate'));
-  assert.ok(c3.every((r) => r.answer >= 1 && r.answer <= 12));
-
-  const c4 = getCountingRoundsForLevel(4);
-  assert.ok(c4.every((r) => r.kind === 'number_line' && r.answer >= 0 && r.answer <= 12));
-
-  const c5 = getCountingRoundsForLevel(5);
-  assert.ok(c5.some((r) => r.kind === 'word_problem'));
-  assert.ok(c5.some((r) => r.kind === 'compare_group'));
-  assert.ok(c5.every((r) => r.answer >= 0 && r.answer <= 12));
+test('Count the Taters: count to 5, count to 10, add to 5, add to 10, take away', () => {
+  for (let i = 0; i < 30; i++) {
+    const l1 = getCountingRoundsForLevel(1);
+    assert.ok(l1.every((r) => r.kind === 'count' && r.answer >= 1 && r.answer <= 5));
+    const l2 = getCountingRoundsForLevel(2);
+    assert.ok(l2.every((r) => r.kind === 'count' && r.answer <= 10));
+    const l3 = getCountingRoundsForLevel(3);
+    assert.ok(l3.every((r) => r.kind === 'add' && r.answer === r.groupA + r.groupB && r.answer <= 5));
+    const l4 = getCountingRoundsForLevel(4);
+    assert.ok(l4.every((r) => r.kind === 'add' && r.answer <= 10 && r.answer >= 5));
+    const l5 = getCountingRoundsForLevel(5);
+    assert.ok(l5.every((r) => r.kind === 'take_away' && r.answer === r.groupA - r.groupB && r.answer >= 1));
+    for (const r of [...l1, ...l2, ...l3, ...l4, ...l5]) {
+      assert.equal(r.choices.length, 3);
+      assert.ok(r.choices.includes(r.answer));
+      assert.equal(new Set(r.choices).size, 3);
+    }
+  }
 });

@@ -1,4 +1,4 @@
-import { STARTER_AVATAR_IDS } from '../data/arcadeData';
+import { AVATARS, STARTER_AVATAR_IDS } from '../data/arcadeData';
 import type {
   AvatarId,
   CharacterProgress,
@@ -11,6 +11,20 @@ const PROGRESS_KEY = 'robotater_arcade_progress_v2';
 const LEGACY_PROGRESS_KEY = 'robotater_arcade_progress_v1';
 const SPRITES_KEY = 'robotater_arcade_custom_sprites_v1';
 
+/** Pal ids renamed in Dec 2026 to match the book art; old saves keep their progress. */
+const RENAMED_AVATAR_IDS: Record<string, AvatarId> = {
+  potato_bipedal: 'potato_chef',
+  potato_wheeled: 'potato_kid',
+  potato_hover: 'potato_councillor',
+  critter_rabbit: 'critter_kangaroo',
+  classic_drone: 'classic_hover',
+  pirate_deckhand: 'pirate_crew',
+};
+
+function migrateAvatarId(id: string): AvatarId {
+  return (RENAMED_AVATAR_IDS[id] ?? id) as AvatarId;
+}
+
 export function getEmptyCharacterProgress(): CharacterProgress {
   return {
     tokens: 0,
@@ -22,7 +36,7 @@ export function getEmptyCharacterProgress(): CharacterProgress {
 export function getDefaultProgress(): PlayerProgress {
   return {
     unlockedAvatars: [...STARTER_AVATAR_IDS],
-    selectedAvatar: 'potato_bipedal',
+    selectedAvatar: 'potato_chef',
     characterProgress: {},
     muted: false,
   };
@@ -57,18 +71,22 @@ export function loadProgress(): PlayerProgress {
       levelsCompleted?: Partial<Record<MiniGameId, number>>;
     };
 
+    const knownIds = new Set<string>(AVATARS.map((a) => a.id));
     const unlockedSet = new Set<AvatarId>([
       ...STARTER_AVATAR_IDS,
-      ...(Array.isArray(parsed.unlockedAvatars) ? parsed.unlockedAvatars : []),
+      ...(Array.isArray(parsed.unlockedAvatars) ? parsed.unlockedAvatars : [])
+        .map((id) => migrateAvatarId(id))
+        .filter((id) => knownIds.has(id)),
     ]);
+    const savedSelected = parsed.selectedAvatar ? migrateAvatarId(parsed.selectedAvatar) : null;
     const selected =
-      parsed.selectedAvatar && unlockedSet.has(parsed.selectedAvatar)
-        ? parsed.selectedAvatar
-        : defaults.selectedAvatar;
+      savedSelected && unlockedSet.has(savedSelected) ? savedSelected : defaults.selectedAvatar;
 
-    const characterProgress: Partial<Record<AvatarId, CharacterProgress>> = {
-      ...(parsed.characterProgress ?? {}),
-    };
+    const characterProgress: Partial<Record<AvatarId, CharacterProgress>> = {};
+    for (const [id, prog] of Object.entries(parsed.characterProgress ?? {})) {
+      const newId = migrateAvatarId(id);
+      if (knownIds.has(newId) && prog) characterProgress[newId] = prog;
+    }
 
     // Migrate legacy single-save data cleanly if v1 existed
     if (
@@ -132,7 +150,9 @@ export function incrementGameCompleted(
   progress: PlayerProgress,
   gameId: MiniGameId,
   earnedTokens: number,
-  level = 1
+  level = 1,
+  /** False for a loss or a 2-player match: tokens still count, but no level or unlock progress. */
+  passed = true
 ): PlayerProgress {
   const safeEarned = Math.max(1, Math.round(earnedTokens));
   const currentChar = getCharacterProgress(progress, progress.selectedAvatar);
@@ -149,10 +169,12 @@ export function incrementGameCompleted(
           ...currentChar.gamesCompleted,
           [gameId]: prevCount + 1,
         },
-        levelsCompleted: {
-          ...currentChar.levelsCompleted,
-          [gameId]: Math.max(prevBestLevel, Math.min(5, Math.max(1, level))),
-        },
+        levelsCompleted: passed
+          ? {
+              ...currentChar.levelsCompleted,
+              [gameId]: Math.max(prevBestLevel, Math.min(5, Math.max(1, level))),
+            }
+          : currentChar.levelsCompleted,
       },
     },
   };

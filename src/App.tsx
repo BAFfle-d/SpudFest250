@@ -1,6 +1,8 @@
 import { useCallback, useEffect, useState } from 'react';
 import { AvatarSelector } from './components/AvatarSelector';
 import { ColoringPagesModal } from './components/ColoringPagesModal';
+import { GameIntroScene } from './components/GameIntroScene';
+import { AvatarArtwork } from './components/artwork/AvatarArtwork';
 import { NpcDialogModal } from './components/NpcDialogModal';
 import { SpriteCustomizer } from './components/SpriteCustomizer';
 import { TopNavBar } from './components/TopNavBar';
@@ -15,8 +17,9 @@ import { SpudSpellingGame } from './components/games/SpudSpellingGame';
 import { SpudTossGame } from './components/games/SpudTossGame';
 import { TicTacToeGame } from './components/games/TicTacToeGame';
 import { TownCleanupGame } from './components/games/TownCleanupGame';
-import { MAX_GAME_LEVEL } from './data/arcadeData';
+import { MAX_GAME_LEVEL, getAvatarById } from './data/arcadeData';
 import {
+  applyEarnedTierUnlocks,
   getMasteredGamesCount,
   isColoringBookUnlocked,
   unlockAvatar,
@@ -39,7 +42,7 @@ import {
   saveProgress,
 } from './utils/storage';
 
-type ScreenView = 'avatar' | 'hub' | 'game';
+type ScreenView = 'avatar' | 'hub' | 'intro' | 'game';
 
 export default function App() {
   const [progress, setProgress] = useState<PlayerProgress>(() => loadProgress());
@@ -59,6 +62,7 @@ export default function App() {
   } | null>(null);
   const [isCustomizerOpen, setIsCustomizerOpen] = useState(false);
   const [isColoringBookOpen, setIsColoringBookOpen] = useState(false);
+  const [newPals, setNewPals] = useState<AvatarId[]>([]);
 
   const activeChar = getCharacterProgress(progress, progress.selectedAvatar);
   const masteredCount = getMasteredGamesCount(progress);
@@ -74,6 +78,7 @@ export default function App() {
 
   useEffect(() => {
     document.body.dataset.state = view === 'game' ? 'playing' : view;
+    window.scrollTo(0, 0);
   }, [view]);
 
   const handleToggleMute = useCallback(() => {
@@ -114,11 +119,22 @@ export default function App() {
   }, []);
 
   const handleGameComplete = useCallback(
-    (tokensEarned: number) => {
+    (tokensEarned: number, passed = true) => {
       if (!activeGame) return;
-      setProgress((prev) =>
-        incrementGameCompleted(prev, activeGame.game.id, tokensEarned, activeGame.level)
-      );
+      // 2-player matches never open levels or pals for Player 1's pal.
+      const counts = passed && activeGame.playMode === '1p';
+      setProgress((prev) => {
+        const next = incrementGameCompleted(
+          prev,
+          activeGame.game.id,
+          tokensEarned,
+          activeGame.level,
+          counts
+        );
+        const earned = applyEarnedTierUnlocks(next);
+        if (earned.newlyUnlocked.length > 0) setNewPals(earned.newlyUnlocked);
+        return earned.progress;
+      });
     },
     [activeGame]
   );
@@ -191,7 +207,7 @@ export default function App() {
           setView('hub');
         }}
         onOpenSpriteCustomizer={() => setIsCustomizerOpen(true)}
-        currentView={view}
+        currentView={view === 'intro' ? 'game' : view}
       />
 
       <main className="flex-1 flex flex-col">
@@ -217,6 +233,23 @@ export default function App() {
           />
         )}
 
+        {view === 'intro' && activeGame && (
+          <GameIntroScene
+            game={activeGame.game}
+            level={activeGame.level}
+            playMode={activeGame.playMode}
+            selectedAvatar={progress.selectedAvatar}
+            customSprites={customSprites}
+            onStart={() => setView('game')}
+            onBack={() => {
+              const game = activeGame.game;
+              setActiveGame(null);
+              setView('hub');
+              setPendingGame(game);
+            }}
+          />
+        )}
+
         {view === 'game' && renderActiveGame()}
       </main>
 
@@ -228,7 +261,7 @@ export default function App() {
         onPlay={(game, level, playMode) => {
           setPendingGame(null);
           setActiveGame({ game, level, playMode });
-          setView('game');
+          setView('intro');
         }}
       />
 
@@ -239,6 +272,46 @@ export default function App() {
         onUpdateSprite={handleUpdateSprite}
         onResetAll={handleResetAllSprites}
       />
+
+      {newPals.length > 0 && (
+        <div
+          className="fixed inset-0 z-[60] flex items-center justify-center p-4 bg-black/55"
+          role="dialog"
+          aria-modal="true"
+          aria-label="New pal unlocked"
+        >
+          <div className="w-full max-w-md bg-white ink-border ink-shadow rounded-3xl p-6 text-center space-y-4 animate-[popIn_0.2s_ease-out]">
+            <div className="text-xs font-extrabold text-purple-700">You beat every game!</div>
+            <h2 className="font-display font-bold text-3xl text-gray-900">New Pal Unlocked!</h2>
+            <div className="flex items-center justify-center gap-3">
+              {newPals.map((id) => (
+                <div key={id} className="flex flex-col items-center">
+                  <div
+                    className="w-32 h-32 rounded-2xl ink-border-sm p-2 walk-in-right"
+                    style={{ backgroundColor: getAvatarById(id).bgColor }}
+                  >
+                    <AvatarArtwork avatarId={id} customSprites={customSprites} className="w-full h-full happy-hop" />
+                  </div>
+                  <span className="font-display font-bold text-lg text-gray-900 mt-1">{getAvatarById(id).name}</span>
+                </div>
+              ))}
+            </div>
+            <p className="text-sm font-bold text-gray-700">
+              Play as your new pal from Pick Your Robotater, or keep going with this one or another family.
+            </p>
+            <button
+              type="button"
+              onClick={() => {
+                soundManager.playClick();
+                setNewPals([]);
+              }}
+              className="w-full ink-btn bg-emerald-400 hover:bg-emerald-500 rounded-2xl py-3 font-display font-bold text-xl text-gray-900 cursor-pointer"
+            >
+              Hooray!
+            </button>
+          </div>
+        </div>
+      )}
 
       <ColoringPagesModal
         isOpen={isColoringBookOpen}

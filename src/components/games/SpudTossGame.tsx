@@ -5,6 +5,7 @@ import {
   getAvatarGameModifiers,
 } from '../../game/arcadeLogic';
 import type { AvatarId, CustomSpritesMap, MiniGameDef } from '../../types/arcade';
+import { getAvatarImageSrc } from '../../data/arcadeData';
 import { soundManager } from '../../utils/sound';
 import { useCustomImage } from '../../utils/useCustomImage';
 import { GameShell } from '../GameShell';
@@ -41,12 +42,18 @@ export const SpudTossGame: React.FC<SpudTossGameProps> = ({
   onNextLevel,
 }) => {
   const canvasRef = useRef<HTMLCanvasElement | null>(null);
-  const avatarImg = useCustomImage(customSprites[selectedAvatar]);
+  const avatarImg = useCustomImage(getAvatarImageSrc(selectedAvatar, customSprites));
   const mods = getAvatarGameModifiers(selectedAvatar, 'spud_toss');
 
+  // Level 1 is one tap: tap anywhere (or the big button) and the spud always
+  // lands on the board. Tapping when the meter is near the middle lands it in the hole.
+  const oneTapMode = level === 1;
+  const startHint = oneTapMode
+    ? 'Tap anywhere to toss your spud!'
+    : 'Drag back from the spud OR tap Quick Toss!';
   const [score, setScore] = useState(0);
   const [tossesLeft, setTossesLeft] = useState(5);
-  const [feedback, setFeedback] = useState('Drag back from the spud OR tap Quick Toss!');
+  const [feedback, setFeedback] = useState(startHint);
   const [victoryData, setVictoryData] = useState<{
     title: string;
     subtitle: string;
@@ -98,9 +105,9 @@ export const SpudTossGame: React.FC<SpudTossGameProps> = ({
     };
     setScore(0);
     setTossesLeft(5);
-    setFeedback('Drag back from the spud OR tap Quick Toss!');
+    setFeedback(startHint);
     setVictoryData(null);
-  }, []);
+  }, [startHint]);
 
   useEffect(() => {
     resetGame();
@@ -135,7 +142,7 @@ export const SpudTossGame: React.FC<SpudTossGameProps> = ({
 
       const st = stateRef.current;
       const ringSpeed = 1.4 + level * 0.55;
-      const meterSpeed = (0.014 + level * 0.004) * mods.meterEase;
+      const meterSpeed = (oneTapMode ? 0.009 : 0.014 + level * 0.004) * mods.meterEase;
 
       st.ringY += st.ringDir * ringSpeed;
       if (st.ringY > 260) st.ringDir = -1;
@@ -156,7 +163,7 @@ export const SpudTossGame: React.FC<SpudTossGameProps> = ({
         b.y += b.vy;
         b.vy += 0.36;
 
-        if (!b.passedRing && Math.abs(b.x - 435) < 28 && Math.abs(b.y - st.ringY) < 42) {
+        if (!oneTapMode && !b.passedRing && Math.abs(b.x - 435) < 28 && Math.abs(b.y - st.ringY) < 42) {
           b.passedRing = true;
           soundManager.playCoin();
         }
@@ -269,19 +276,21 @@ export const SpudTossGame: React.FC<SpudTossGameProps> = ({
       ctx.fill();
       ctx.stroke();
 
-      // Moving 2x Bonus Ring
-      ctx.beginPath();
-      ctx.ellipse(435, st.ringY, 16, 40, 0, 0, Math.PI * 2);
-      ctx.lineWidth = 7;
-      ctx.strokeStyle = '#FACC15';
-      ctx.stroke();
-      ctx.lineWidth = 3;
-      ctx.strokeStyle = INK;
-      ctx.stroke();
-      ctx.fillStyle = INK;
-      ctx.font = 'bold 14px Fredoka, sans-serif';
-      ctx.textAlign = 'center';
-      ctx.fillText('2X', 435, st.ringY - 46);
+      // Moving 2x Bonus Ring (from Level 2)
+      if (!oneTapMode) {
+        ctx.beginPath();
+        ctx.ellipse(435, st.ringY, 16, 40, 0, 0, Math.PI * 2);
+        ctx.lineWidth = 7;
+        ctx.strokeStyle = '#FACC15';
+        ctx.stroke();
+        ctx.lineWidth = 3;
+        ctx.strokeStyle = INK;
+        ctx.stroke();
+        ctx.fillStyle = INK;
+        ctx.font = 'bold 14px Fredoka, sans-serif';
+        ctx.textAlign = 'center';
+        ctx.fillText('2X', 435, st.ringY - 46);
+      }
 
       // Angled Cornhole Board
       ctx.beginPath();
@@ -367,7 +376,25 @@ export const SpudTossGame: React.FC<SpudTossGameProps> = ({
 
     rafId = requestAnimationFrame(tick);
     return () => cancelAnimationFrame(rafId);
-  }, [selectedAvatar, avatarImg, level, mods.hitRadiusBonus, mods.meterEase, onComplete]);
+  }, [selectedAvatar, avatarImg, level, oneTapMode, mods.hitRadiusBonus, mods.meterEase, onComplete]);
+
+  /** Level 1 throw: always reaches the board; meter near the middle drops it in the hole. */
+  const oneTapToss = () => {
+    if (victoryData) return;
+    const st = stateRef.current;
+    // vx 7.2..8.6 with vy -12.6 lands at board x of about 662..758 (hole is 676..744)
+    launchBag(7.2 + st.meterPos * 1.4, -12.6);
+  };
+
+  const quickToss = () => {
+    if (oneTapMode) {
+      oneTapToss();
+      return;
+    }
+    const st = stateRef.current;
+    const power = 0.75 + st.meterPos * 0.45;
+    launchBag(11.4 * power, -12.6 * power);
+  };
 
   const toCanvasCoords = (clientX: number, clientY: number) => {
     const canvas = canvasRef.current;
@@ -399,6 +426,10 @@ export const SpudTossGame: React.FC<SpudTossGameProps> = ({
             height={480}
             onPointerDown={(e) => {
               if (victoryData || stateRef.current.bag || stateRef.current.tossesLeft <= 0) return;
+              if (oneTapMode) {
+                oneTapToss();
+                return;
+              }
               const pt = toCanvasCoords(e.clientX, e.clientY);
               stateRef.current.dragging = true;
               stateRef.current.dragStart = pt;
@@ -418,7 +449,7 @@ export const SpudTossGame: React.FC<SpudTossGameProps> = ({
                 launchBag(Math.max(5, Math.min(18, dx * 0.14)), Math.min(-5, Math.max(-18, dy * 0.14)));
               }
             }}
-            className="w-full h-full block cursor-grab active:cursor-grabbing"
+            className={`w-full h-full block ${oneTapMode ? 'cursor-pointer' : 'cursor-grab active:cursor-grabbing'}`}
             data-testid="spud-toss-canvas"
           />
         </div>
@@ -430,14 +461,12 @@ export const SpudTossGame: React.FC<SpudTossGameProps> = ({
           <button
             type="button"
             disabled={tossesLeft <= 0 || Boolean(victoryData)}
-            onClick={() => {
-              const st = stateRef.current;
-              const power = 0.75 + st.meterPos * 0.45;
-              launchBag(11.4 * power, -12.6 * power);
-            }}
-            className="ink-btn bg-yellow-300 hover:bg-yellow-400 rounded-2xl px-6 py-2.5 font-display font-bold text-lg text-gray-900 cursor-pointer shrink-0"
+            onClick={quickToss}
+            className={`ink-btn bg-yellow-300 hover:bg-yellow-400 rounded-2xl font-display font-bold text-gray-900 cursor-pointer shrink-0 ${
+              oneTapMode ? 'px-10 py-4 text-2xl' : 'px-6 py-2.5 text-lg'
+            }`}
           >
-            Quick Toss!
+            {oneTapMode ? 'Toss!' : 'Quick Toss!'}
           </button>
         </div>
       </div>

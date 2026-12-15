@@ -35,11 +35,11 @@ const TOPPINGS: ToppingMeta[] = [
 ];
 
 const ALL_CUSTOMERS: Array<{ name: string; avatarId: AvatarId }> = [
-  { name: 'Wheeled Potato Bot', avatarId: 'potato_wheeled' },
+  { name: 'Spud Kid', avatarId: 'potato_kid' },
   { name: 'Friendly Fox', avatarId: 'critter_fox' },
   { name: 'Robotown Pal', avatarId: 'classic_bipedal' },
-  { name: 'Pirate Deckhand', avatarId: 'pirate_deckhand' },
-  { name: 'Hover Potato Bot', avatarId: 'potato_hover' },
+  { name: 'Pirate Crew Member', avatarId: 'pirate_crew' },
+  { name: 'Market Bot', avatarId: 'potato_market' },
   { name: 'Cheerful Chipmunk', avatarId: 'critter_chipmunk' },
 ];
 

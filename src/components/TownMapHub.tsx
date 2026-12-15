@@ -104,7 +104,7 @@ export const TownMapHub: React.FC<TownMapHubProps> = ({
         <div className="relative bg-white ink-border ink-shadow rounded-3xl overflow-hidden">
           <div className="relative w-full h-48 sm:h-56 md:h-[520px] bg-white">
             <img
-              src={customSprites.town_map ?? '/assets/aistudio/NEW_TOT_20261212_034414_0000_09b1116f.png'}
+              src={customSprites.town_map ?? '/assets/book/town-map.webp'}
               alt="Official Robotater Town Map"
               referrerPolicy="no-referrer"
               className={`w-full h-full object-cover transition-[filter] duration-200 ${

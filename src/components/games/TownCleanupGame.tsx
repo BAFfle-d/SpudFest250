@@ -7,6 +7,7 @@ import {
   resolvePushableRocks,
 } from '../../game/arcadeLogic';
 import type { AvatarId, CustomSpritesMap, MiniGameDef } from '../../types/arcade';
+import { getAvatarImageSrc } from '../../data/arcadeData';
 import { soundManager } from '../../utils/sound';
 import { useCustomImage } from '../../utils/useCustomImage';
 import { GameShell } from '../GameShell';
@@ -66,8 +67,10 @@ function createLevelSetup(level: number) {
     cleaned: false,
   }));
 
-  // Pushable boulders sitting near mess items
-  const rockCount = Math.min(4, level);
+  // Levels 1-2 are tap-the-mess only: no rocks, no families, no clock.
+  // Rocks and strolling families start at Level 3.
+  const tapMode = level <= 2;
+  const rockCount = tapMode ? 0 : Math.min(4, level - 1);
   const rockSpots: ArenaRock[] = [
     { x: 215, y: 140, radius: 24 },
     { x: 690, y: 140, radius: 24 },
@@ -76,7 +79,7 @@ function createLevelSetup(level: number) {
   ].slice(0, rockCount);
 
   // Strolling Robotater families (never kill—just politely pause/nudge if bumped!)
-  const families: StrollingFamily[] = [
+  const families: StrollingFamily[] = tapMode ? [] : [
     {
       x: 240,
       y: 235,
@@ -90,7 +93,7 @@ function createLevelSetup(level: number) {
       label: 'Badger Family',
     },
   ];
-  if (level >= 2) {
+  if (level >= 4) {
     families.push({
       x: 450,
       y: 340,
@@ -104,7 +107,7 @@ function createLevelSetup(level: number) {
       label: 'Bot Family',
     });
   }
-  if (level >= 4) {
+  if (level >= 5) {
     families.push({
       x: 680,
       y: 380,
@@ -132,8 +135,9 @@ export const TownCleanupGame: React.FC<TownCleanupGameProps> = ({
   onNextLevel,
 }) => {
   const canvasRef = useRef<HTMLCanvasElement | null>(null);
-  const avatarImg = useCustomImage(customSprites[selectedAvatar]);
+  const avatarImg = useCustomImage(getAvatarImageSrc(selectedAvatar, customSprites));
   const mods = getAvatarGameModifiers(selectedAvatar, 'town_cleanup');
+  const tapMode = level <= 2;
 
   const [cleanedCount, setCleanedCount] = useState(0);
   const [totalMess, setTotalMess] = useState(() => createLevelSetup(level).mess.length);
@@ -161,6 +165,8 @@ export const TownCleanupGame: React.FC<TownCleanupGameProps> = ({
       bonusTimer: 45,
       frameTick: 0,
       finished: false,
+      /** Level 1-2: mess the kid tapped, cleaned on the next frame */
+      pendingTaps: [] as number[],
     };
   }, [level]);
 
@@ -220,7 +226,7 @@ export const TownCleanupGame: React.FC<TownCleanupGameProps> = ({
 
       if (!st.finished) {
         st.frameTick += 1;
-        if (st.frameTick % 60 === 0 && st.bonusTimer > 0) {
+        if (!tapMode && st.frameTick % 60 === 0 && st.bonusTimer > 0) {
           st.bonusTimer = Math.max(0, st.bonusTimer - 1);
           setBonusSeconds(st.bonusTimer);
         }
@@ -286,6 +292,16 @@ export const TownCleanupGame: React.FC<TownCleanupGameProps> = ({
 
         const sweepRadius = 42 + mods.hitRadiusBonus;
         let newlyCleaned = 0;
+        for (const id of st.pendingTaps) {
+          const m = st.mess.find((item) => item.id === id);
+          if (m && !m.cleaned) {
+            m.cleaned = true;
+            newlyCleaned += 1;
+            soundManager.playSweep();
+            st.popups.push({ x: m.x, y: m.y - 10, life: 1 });
+          }
+        }
+        st.pendingTaps = [];
         for (const m of st.mess) {
           if (!m.cleaned && Math.hypot(m.x - st.px, m.y - st.py) < sweepRadius) {
             m.cleaned = true;
@@ -301,11 +317,13 @@ export const TownCleanupGame: React.FC<TownCleanupGameProps> = ({
           if (count >= st.mess.length) {
             st.finished = true;
             soundManager.playFanfare();
-            const base = st.bonusTimer >= 15 ? 7 : 5;
+            const base = tapMode || st.bonusTimer >= 15 ? 7 : 5;
             const earned = calculateLevelTokenReward(base, level, selectedAvatar, 'town_cleanup');
             setVictoryData({
               title: 'Sparkling Clean Town!',
-              subtitle: `Cleaned all ${st.mess.length} items with ${st.bonusTimer}s on the bonus clock!`,
+              subtitle: tapMode
+                ? `You cleaned up all ${st.mess.length}!`
+                : `Cleaned all ${st.mess.length} items with ${st.bonusTimer}s on the bonus clock!`,
               tokensEarned: earned,
             });
             onComplete(earned);
@@ -457,7 +475,7 @@ export const TownCleanupGame: React.FC<TownCleanupGameProps> = ({
 
     rafId = requestAnimationFrame(tick);
     return () => cancelAnimationFrame(rafId);
-  }, [level, mods.hitRadiusBonus, mods.speedMultiplier, selectedAvatar, avatarImg, onComplete]);
+  }, [level, tapMode, mods.hitRadiusBonus, mods.speedMultiplier, selectedAvatar, avatarImg, onComplete]);
 
   const nudge = (dx: number, dy: number) => {
     stateRef.current.targetPt = {
@@ -472,7 +490,11 @@ export const TownCleanupGame: React.FC<TownCleanupGameProps> = ({
       level={level}
       selectedAvatar={selectedAvatar}
       customSprites={customSprites}
-      scoreLabel={`Cleaned: ${cleanedCount}/${totalMess} · Clock: ${bonusSeconds}s`}
+      scoreLabel={
+        tapMode
+          ? `Cleaned: ${cleanedCount}/${totalMess}`
+          : `Cleaned: ${cleanedCount}/${totalMess} · Clock: ${bonusSeconds}s`
+      }
       victoryData={victoryData}
       onExitToTown={onExit}
       onPlayAgain={resetGame}
@@ -488,10 +510,25 @@ export const TownCleanupGame: React.FC<TownCleanupGameProps> = ({
               const canvas = canvasRef.current;
               if (!canvas) return;
               const rect = canvas.getBoundingClientRect();
-              stateRef.current.targetPt = {
+              const pt = {
                 x: ((e.clientX - rect.left) / rect.width) * canvas.width,
                 y: ((e.clientY - rect.top) / rect.height) * canvas.height,
               };
+              if (tapMode) {
+                // Tap a leaf, bolt or wrapper to clean it. Generous tap zone for small fingers.
+                const st = stateRef.current;
+                let nearest: { id: number; d: number } | null = null;
+                for (const m of st.mess) {
+                  if (m.cleaned) continue;
+                  const d = Math.hypot(m.x - pt.x, m.y - pt.y);
+                  if (d < 60 && (!nearest || d < nearest.d)) nearest = { id: m.id, d };
+                }
+                if (nearest) st.pendingTaps.push(nearest.id);
+                // Your pal rolls over to help, just for fun
+                st.targetPt = pt;
+                return;
+              }
+              stateRef.current.targetPt = pt;
             }}
             className="w-full h-full block cursor-pointer"
             data-testid="town-cleanup-canvas"
@@ -505,9 +542,11 @@ export const TownCleanupGame: React.FC<TownCleanupGameProps> = ({
 
         <div className="bg-emerald-50 ink-border-sm rounded-2xl p-3 flex flex-wrap items-center justify-between gap-2">
           <div className="font-display font-bold text-sm sm:text-base text-gray-900">
-            Push gray rocks aside and steer around strolling families!
+            {tapMode
+              ? 'Tap every leaf, bolt and wrapper to clean it up!'
+              : 'Push gray rocks aside and steer around strolling families!'}
           </div>
-          <div className="flex items-center gap-1.5">
+          <div className={`flex items-center gap-1.5 ${tapMode ? 'hidden' : ''}`}>
             <button type="button" onClick={() => nudge(-70, 0)} className="ink-btn bg-white rounded-xl p-2 cursor-pointer" aria-label="Move Left">
               <ArrowLeft className="w-4 h-4" />
             </button>

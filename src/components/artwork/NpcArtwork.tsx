@@ -11,16 +11,28 @@ const INK = '#111827';
 
 const OFFICIAL_NPC_ART: Partial<Record<NpcId, { src: string; alt: string }>> = {
   tot: {
-    src: '/assets/aistudio/NEW_TOT_20261212_034349_0000_c32d9da9.png',
+    src: '/assets/book/tot.webp',
     alt: 'Tot the Potato Bot',
   },
-  mayor: {
-    src: '/assets/aistudio/NEW_TOT_20261212_034334_0000_6271cc9a.png',
-    alt: 'The Mayor of Robotater Town',
+  chippy: {
+    src: '/assets/book/chippy.webp',
+    alt: 'Chippy the Third',
   },
   captain: {
-    src: '/assets/aistudio/NEW_TOT_20261212_034435_0000_8a2ce8f0.png',
-    alt: 'Captain P. Au Gratin and Crew',
+    src: '/assets/book/captain.webp',
+    alt: 'Captain P. Au Gratin',
+  },
+  mayor: {
+    src: '/assets/book/mayor.webp',
+    alt: 'The Mayor of Robotater Town',
+  },
+  badgers: {
+    src: '/assets/book/badgers.webp',
+    alt: 'Mr. and Mrs. Badger',
+  },
+  owl: {
+    src: '/assets/book/owl.webp',
+    alt: 'The Owl',
   },
 };
 

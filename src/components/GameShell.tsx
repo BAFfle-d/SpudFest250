@@ -18,6 +18,8 @@ interface GameShellProps {
     title: string;
     subtitle: string;
     tokensEarned: number;
+    /** False for a loss or a 2-player match: no "Level complete", no Next Level. */
+    passed?: boolean;
   } | null;
   onExitToTown: () => void;
   onPlayAgain: () => void;
@@ -40,6 +42,7 @@ export const GameShell: React.FC<GameShellProps> = ({
 }) => {
   const [showRulesCard, setShowRulesCard] = useState(false);
   const host = NPCS[game.hostId];
+  const passed = victoryData?.passed !== false;
   const avatarDef = getAvatarById(selectedAvatar);
   const hasPerkHere =
     game.usesPlayerAvatar &&
@@ -178,7 +181,7 @@ export const GameShell: React.FC<GameShellProps> = ({
           {/* Celebration / Victory Overlay with Host Congratulation Speech */}
           {victoryData && (
             <div
-              className="absolute inset-0 z-30 flex items-center justify-center p-4 bg-black/45"
+              className="absolute inset-0 z-30 flex items-center justify-center p-4 bg-black/45 overflow-y-auto"
               role="dialog"
               aria-modal="true"
               aria-label="Game Complete"
@@ -186,7 +189,7 @@ export const GameShell: React.FC<GameShellProps> = ({
               <div className="w-full max-w-md bg-white ink-border ink-shadow rounded-3xl p-5 sm:p-6 text-center space-y-4">
                 <div className="flex items-center justify-center gap-3">
                   <div
-                    className="w-20 h-20 rounded-2xl ink-border-sm p-1.5"
+                    className="w-28 h-28 sm:w-32 sm:h-32 rounded-2xl ink-border-sm p-1.5 walk-in-left"
                     style={{ backgroundColor: host.bgColor }}
                   >
                     <NpcArtwork
@@ -196,11 +199,11 @@ export const GameShell: React.FC<GameShellProps> = ({
                     />
                   </div>
                   {game.usesPlayerAvatar && (
-                    <div className="w-20 h-20 rounded-2xl bg-yellow-100 ink-border-sm p-1.5">
+                    <div className={`w-28 h-28 sm:w-32 sm:h-32 rounded-2xl bg-yellow-100 ink-border-sm p-1.5 walk-in-right ${passed ? '' : 'opacity-90'}`}>
                       <AvatarArtwork
                         avatarId={selectedAvatar}
                         customSprites={customSprites}
-                        className="w-full h-full"
+                        className={`w-full h-full ${passed ? 'happy-hop' : ''}`}
                       />
                     </div>
                   )}
@@ -208,7 +211,7 @@ export const GameShell: React.FC<GameShellProps> = ({
 
                 <div>
                   <div className="text-xs font-extrabold text-purple-700">
-                    Level {level} Complete!
+                    {passed ? `Level ${level} Complete!` : playMode === '2p' ? 'Good Game!' : 'Good Try!'}
                   </div>
                   <h2 className="font-display font-bold text-3xl text-gray-900">
                     {victoryData.title}
@@ -228,7 +231,7 @@ export const GameShell: React.FC<GameShellProps> = ({
                     {host.name} cheers:
                   </div>
                   <p className="text-sm font-bold text-gray-900 leading-snug mt-0.5">
-                    &ldquo;{game.victorySpeech}&rdquo;
+                    &ldquo;{passed ? game.victorySpeech : 'What a game! Play again and you might win next time!'}&rdquo;
                   </p>
                 </div>
 
@@ -240,7 +243,7 @@ export const GameShell: React.FC<GameShellProps> = ({
                 </div>
 
                 <div className="flex flex-col sm:flex-row items-center gap-2.5 pt-1">
-                  {level < MAX_GAME_LEVEL && onNextLevel && (
+                  {passed && level < MAX_GAME_LEVEL && onNextLevel && (
                     <button
                       type="button"
                       onClick={() => {

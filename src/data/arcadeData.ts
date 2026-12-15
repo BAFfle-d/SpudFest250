@@ -7,17 +7,15 @@ import type {
   NpcId,
 } from '../types/arcade';
 
-export const TIER2_AVATAR_COST = 10;
-export const UPGRADE_AVATAR_COST = 15;
 export const MAX_GAME_LEVEL = 5;
 export const PRIZE_REQUIRED_MASTERED_GAMES = 4;
 
 // Start with exactly ONE character from each of the 4 categories, then build up!
 export const STARTER_AVATAR_IDS: AvatarId[] = [
-  'potato_bipedal',
-  'critter_fox',
+  'potato_chef',
+  'critter_chipmunk',
   'classic_bipedal',
-  'pirate_deckhand',
+  'pirate_crew',
 ];
 
 export const AVATAR_TRACKS: AvatarTrackDef[] = [
@@ -51,120 +49,132 @@ export const AVATAR_TRACKS: AvatarTrackDef[] = [
   },
 ];
 
+/**
+ * Pals, in tier order inside each family: the first is the starter, and
+ * beating every game with a pal unlocks the next one. Potato Bots have 4.
+ */
 export const AVATARS: AvatarDef[] = [
-  // Track 1: Potato Bots
+  // Family 1: Potato Bots
   {
-    id: 'potato_bipedal',
+    id: 'potato_chef',
     trackId: 'potato_bots',
-    name: 'Potato Bot',
-    shortName: 'Potato Bot',
+    name: 'Chef Potato Bot',
+    shortName: 'Chef Bot',
     tier: 'starter',
-    cost: 0,
-    description: 'Bouncy yellow spud robot with a glowing cyan digital smile.',
+    description: 'Pink polka-dot apron, a big bow and a chef hat. Ready to cook!',
     perk: {
       bestGame: 'spud_diner',
       badge: 'Best at Spud Diner',
-      description: 'Quick-steps behind the counter for +2 bonus Spud Tokens in Spud Diner!',
+      description: 'A real chef: +2 bonus Spud Tokens in Spud Diner!',
     },
-    accentColor: '#FACC15',
-    bgColor: '#FEF9C3',
+    accentColor: '#EC4899',
+    bgColor: '#FCE7F3',
   },
   {
-    id: 'potato_wheeled',
+    id: 'potato_kid',
     trackId: 'potato_bots',
-    name: 'Wheeled Potato Bot',
-    shortName: 'Roller Bot',
+    name: 'Kid Potato Bot',
+    shortName: 'Spud Kid',
     tier: 'upgrade',
-    cost: TIER2_AVATAR_COST,
-    description: 'Zips around Robotater Town on colorful speedy wheels.',
+    description: 'Blue cap, comfy hoodie and a backpack full of snacks.',
     perk: {
       bestGame: 'town_cleanup',
       badge: 'Best at Cleanup',
-      description: 'Rolls 20% faster around Town Hall in Robotater Town Cleanup!',
+      description: 'Scoots 20% faster in Robotater Town Cleanup!',
     },
-    accentColor: '#F59E0B',
+    accentColor: '#3B82F6',
+    bgColor: '#DBEAFE',
+  },
+  {
+    id: 'potato_market',
+    trackId: 'potato_bots',
+    name: 'Market Potato Bot',
+    shortName: 'Market Bot',
+    tier: 'upgrade',
+    description: 'Brown cap, mustache and an apron with a notepad and pencil.',
+    perk: {
+      bestGame: 'count_taters',
+      badge: 'Best at Counting',
+      description: 'Counts the stock all day: +2 bonus Spud Tokens in Count the Taters!',
+    },
+    accentColor: '#92400E',
     bgColor: '#FEF3C7',
   },
   {
-    id: 'potato_hover',
+    id: 'potato_councillor',
     trackId: 'potato_bots',
-    name: 'Hover Potato Bot',
-    shortName: 'Hover Bot',
+    name: 'Potatopops Councillor',
+    shortName: 'Councillor',
     tier: 'upgrade',
-    cost: UPGRADE_AVATAR_COST,
-    description: 'Zooms above the spud fields with turbo propeller boosters!',
+    description: 'Purple and gold coat, a fancy hat and a shiny monocle.',
     perk: {
       bestGame: 'all',
-      badge: 'Pro Hover Boost',
-      description: 'Zips 30% faster in Cleanup + earns +2 bonus Spud Tokens in every game!',
+      badge: 'Town Leader',
+      description: '+2 bonus Spud Tokens in every game, and 30% faster in Cleanup!',
     },
     accentColor: '#9333EA',
     bgColor: '#F3E8FF',
   },
 
-  // Track 2: Woodland Critters
-  {
-    id: 'critter_fox',
-    trackId: 'woodland_critters',
-    name: 'Friendly Fox',
-    shortName: 'Fox',
-    tier: 'starter',
-    cost: 0,
-    description: 'Clever woodland animal from The Great Tree with sharp eyes.',
-    perk: {
-      bestGame: 'i_spy',
-      badge: 'Best at I Spy',
-      description: 'Sharp fox eyes give a wider tap zone & +2 bonus tokens in I Spy!',
-    },
-    accentColor: '#F97316',
-    bgColor: '#FFEDD5',
-  },
+  // Family 2: Woodland Critters
   {
     id: 'critter_chipmunk',
     trackId: 'woodland_critters',
     name: 'Cheerful Chipmunk',
     shortName: 'Chipmunk',
-    tier: 'upgrade',
-    cost: TIER2_AVATAR_COST,
-    description: 'Fast little gatherer with rosy cheeks and big stripes.',
+    tier: 'starter',
+    description: 'Red cap, blue vest and a big bushy tail.',
     perk: {
       bestGame: 'town_cleanup',
       badge: 'Best at Cleanup',
-      description: 'Wide sweep radius picks up leaves & bolts faster + +1 token!',
+      description: 'Wide sweep picks up leaves and bolts faster, plus +1 token!',
     },
     accentColor: '#D97706',
     bgColor: '#FEF3C7',
   },
   {
-    id: 'critter_rabbit',
+    id: 'critter_fox',
     trackId: 'woodland_critters',
-    name: 'Bouncy Rabbit',
-    shortName: 'Rabbit',
+    name: 'Friendly Fox',
+    shortName: 'Fox',
     tier: 'upgrade',
-    cost: UPGRADE_AVATAR_COST,
-    description: 'Super springy ears and high-jumping lucky paws!',
+    description: 'Green vest, red scarf and a handy satchel.',
+    perk: {
+      bestGame: 'i_spy',
+      badge: 'Best at I Spy',
+      description: 'Sharp fox eyes give a bigger tap zone and +2 bonus tokens in I Spy!',
+    },
+    accentColor: '#F97316',
+    bgColor: '#FFEDD5',
+  },
+  {
+    id: 'critter_kangaroo',
+    trackId: 'woodland_critters',
+    name: 'Adventure Kangaroo',
+    shortName: 'Kangaroo',
+    tier: 'upgrade',
+    description: 'Goggles, a purple scarf and a backpack for big hops.',
     perk: {
       bestGame: 'all',
-      badge: 'Pro Lucky Ears',
-      description: 'Spots hidden sparkles in I Spy & earns +2 bonus Spud Tokens anywhere!',
+      badge: 'Pro Big Hops',
+      description: 'Spots hidden things in I Spy and earns +2 bonus Spud Tokens anywhere!',
     },
-    accentColor: '#EC4899',
-    bgColor: '#FCE7F3',
+    accentColor: '#7C3AED',
+    bgColor: '#EDE9FE',
   },
 
-  // Track 3: Classic Robots (from Robotown)
+  // Family 3: Classic Robots (from Robotown)
   {
     id: 'classic_bipedal',
     trackId: 'classic_robots',
     name: 'Classic Robot',
     shortName: 'Classic Bot',
     tier: 'starter',
-    cost: 0,
-    description: 'Polite steel pal visiting down the road from Robotown.',
+    description: 'Blue and white walking pal from Robotown, always waving hello.',
     perk: {
       bestGame: 'tic_tac_toe',
       badge: 'Best at Tic-Tac-Toe',
-      description: 'Robotown logic processor awards +2 bonus tokens in Tic-Tac-Toe!',
+      description: 'Robotown logic awards +2 bonus tokens in Tic-Tac-Toe!',
     },
     accentColor: '#3B82F6',
     bgColor: '#DBEAFE',
@@ -172,45 +182,42 @@ export const AVATARS: AvatarDef[] = [
   {
     id: 'classic_wheeled',
     trackId: 'classic_robots',
-    name: 'Wheeled Classic Bot',
-    shortName: 'Track Bot',
+    name: 'Rover Robot',
+    shortName: 'Rover Bot',
     tier: 'upgrade',
-    cost: TIER2_AVATAR_COST,
-    description: 'Steady rolling robot from Robotown with spinning gears.',
+    description: 'Six sturdy wheels, a satchel and rolled-up maps.',
     perk: {
       bestGame: 'spud_toss',
       badge: 'Best at Spud Toss',
-      description: 'Steady aim slows Quick Toss meter & widens the target hole!',
+      description: 'Steady aim slows the toss meter and widens the target hole!',
     },
-    accentColor: '#06B6D4',
-    bgColor: '#CFFAFE',
+    accentColor: '#EAB308',
+    bgColor: '#FEF9C3',
   },
   {
-    id: 'classic_drone',
+    id: 'classic_hover',
     trackId: 'classic_robots',
-    name: 'Flying Drone Bot',
-    shortName: 'Drone Bot',
+    name: 'Hover Robot',
+    shortName: 'Hover Bot',
     tier: 'upgrade',
-    cost: UPGRADE_AVATAR_COST,
-    description: 'Gleaming sky-scout upgrade with twin rotor blades!',
+    description: 'Floats just above the ground on glowing rings.',
     perk: {
       bestGame: 'all',
-      badge: 'Pro Rotor Magnet',
-      description: 'Wide pickup magnet in Boat Race & Cleanup + +2 bonus tokens!',
+      badge: 'Pro Hover Rings',
+      description: 'Wide pickup in Boat Race and Cleanup, plus +2 bonus tokens!',
     },
-    accentColor: '#6366F1',
-    bgColor: '#E0E7FF',
+    accentColor: '#F97316',
+    bgColor: '#FFEDD5',
   },
 
-  // Track 4: Pirate Crew
+  // Family 4: Pirate Crew
   {
-    id: 'pirate_deckhand',
+    id: 'pirate_crew',
     trackId: 'pirate_crew',
-    name: 'Pirate Deckhand',
-    shortName: 'Pirate',
+    name: 'Pirate Crew Member',
+    shortName: 'Crew Member',
     tier: 'starter',
-    cost: 0,
-    description: 'Polka-dot bandana, striped vest, and big bay spirit!',
+    description: 'Striped bandana, brown vest and big bay spirit!',
     perk: {
       bestGame: 'boat_race',
       badge: 'Best at Boat Race',
@@ -222,15 +229,14 @@ export const AVATARS: AvatarDef[] = [
   {
     id: 'pirate_cook',
     trackId: 'pirate_crew',
-    name: 'Pirate Ship Cook',
+    name: "Pirate Ship's Cook",
     shortName: 'Ship Cook',
     tier: 'upgrade',
-    cost: TIER2_AVATAR_COST,
-    description: 'Puffy chef hat, wooden spoon, and world-famous spud stew.',
+    description: 'Chef hat, wooden spoon and a pot of world-famous spud stew.',
     perk: {
       bestGame: 'spud_diner',
       badge: 'Best at Spud Diner',
-      description: 'Master galley cook earns +2 bonus tokens in Spud Diner & Spud Toss!',
+      description: 'Master galley cook earns +2 bonus tokens in Spud Diner and Spud Toss!',
     },
     accentColor: '#10B981',
     bgColor: '#D1FAE5',
@@ -241,17 +247,40 @@ export const AVATARS: AvatarDef[] = [
     name: 'First Matey',
     shortName: 'First Matey',
     tier: 'upgrade',
-    cost: UPGRADE_AVATAR_COST,
-    description: 'Fancy captain coat and shiny golden spyglass telescope!',
+    description: 'Eyepatch, a hook and a purple coat. Second only to the Captain!',
     perk: {
       bestGame: 'all',
-      badge: "Pro Captain's Spyglass",
+      badge: 'Pro First Matey',
       description: 'Double-lucky treasure hunter: +2 bonus Spud Tokens in every game!',
     },
     accentColor: '#9333EA',
     bgColor: '#F3E8FF',
   },
 ];
+
+/** Book-style art for each pal (Barry's drawings). Custom uploads still win. */
+export const OFFICIAL_AVATAR_ART: Record<AvatarId, string> = {
+  potato_chef: '/assets/pals/potato-chef.webp',
+  potato_kid: '/assets/pals/potato-kid.webp',
+  potato_market: '/assets/pals/potato-market.webp',
+  potato_councillor: '/assets/pals/potato-councillor.webp',
+  critter_chipmunk: '/assets/pals/critter-chipmunk.webp',
+  critter_fox: '/assets/pals/critter-fox.webp',
+  critter_kangaroo: '/assets/pals/critter-kangaroo.webp',
+  classic_bipedal: '/assets/pals/robot-walker.webp',
+  classic_wheeled: '/assets/pals/robot-rover.webp',
+  classic_hover: '/assets/pals/robot-hover.webp',
+  pirate_crew: '/assets/pals/pirate-crew.webp',
+  pirate_cook: '/assets/pals/pirate-cook.webp',
+  pirate_first_matey: '/assets/pals/pirate-first-matey.webp',
+};
+
+export function getAvatarImageSrc(
+  avatarId: AvatarId,
+  customSprites?: Partial<Record<string, string>>
+): string {
+  return customSprites?.[avatarId] ?? OFFICIAL_AVATAR_ART[avatarId];
+}
 
 export const NPCS: Record<NpcId, NpcDef> = {
   tot: {
@@ -334,7 +363,7 @@ export const MINI_GAMES: MiniGameDef[] = [
     hostId: 'chippy',
     introLine: 'Step right up to The Fields, my dear Robotater! Let me show you how to toss beanbag spuds like a pro!',
     howToPlaySteps: [
-      'Pull back on your spud bag to aim, or tap the Quick Toss meter!',
+      'Level 1: just tap to toss! Later levels: pull back to aim, or tap Quick Toss.',
       'Toss through the floating 2x golden ring to double your points.',
       'Land on the wooden board for 1 pt or right in the hole for 3 pts!',
     ],
@@ -351,14 +380,14 @@ export const MINI_GAMES: MiniGameDef[] = [
     title: 'Robotater Tic-Tac-Toe',
     landmarkName: 'Badger Burrow',
     hostId: 'badgers',
-    introLine: 'Hello neighbor! Pull up a burrow stool and play Tic-Tac-Toe against us Badgers—or challenge a friend!',
+    introLine: 'Hello neighbor! Play Tic-Tac-Toe against us Badgers, or pass the screen to a friend!',
     howToPlaySteps: [
-      'Pick 1 Player to play us Badgers, or 2P Friend Mode to share the screen!',
-      'Take turns tapping open squares to place your Robotater stamps.',
-      'Line up 3 in a row—across, down, or diagonal—to win the round!',
+      'Pick Play the Badgers, or Play a Friend to take turns on one screen.',
+      'Tap an open square to put your pal there.',
+      'Get 3 in a row (across, down, or corner to corner) to win!',
     ],
     victorySpeech: 'Hooray, neighbor! Three in a row—that calls for warm acorn tea at our burrow!',
-    controlsHint: 'Click any open square! Supports 1P or 2P Friend Mode!',
+    controlsHint: 'Tap any open square! Play the Badgers or a friend.',
     usesPlayerAvatar: true,
     supportsTwoPlayer: true,
     rewardRange: '4–12 Spud Tokens',
@@ -412,9 +441,9 @@ export const MINI_GAMES: MiniGameDef[] = [
     hostId: 'mayor',
     introLine: 'Good day, citizen! Town Hall needs a tidy sweep before the parade! Here is how we keep our streets clean:',
     howToPlaySteps: [
-      'Move around with Arrow keys, WASD, or tap where you want to roll.',
-      'Push gray rocks out of the way to reach tucked-away leaves and bolts!',
-      'Be polite and steer around strolling Robotater families so you keep your bonus time!',
+      'Levels 1 and 2: tap each leaf, bolt and wrapper to clean it up!',
+      'From Level 3, roll around with the arrows or by tapping, and push gray rocks aside.',
+      'Steer around strolling Robotater families to keep your bonus time!',
     ],
     victorySpeech: 'Bravo, proud Robotater! Town Hall sparkles in full color—I declare today Your Day!',
     controlsHint: 'Arrow keys, WASD, or tap! Push rocks & steer past strolling families!',
@@ -467,14 +496,14 @@ export const MINI_GAMES: MiniGameDef[] = [
     title: 'Spud Spelling',
     landmarkName: 'Great Tree Library',
     hostId: 'owl',
-    introLine: 'Hoo-hoo! Welcome to Great Tree Library! Let us build words together with colorful letter tiles!',
+    introLine: 'Hoo-hoo! Welcome to Great Tree Library! Look at the picture and help me spell the word.',
     howToPlaySteps: [
-      'Read the picture clue or tap Hear Word to listen to the word out loud.',
-      'Tap the colorful letter tiles in order from first letter to last!',
-      'Use Undo Letter to fix a slip, or Owl Peek if you need a helpful letter clue.',
+      'Look at the picture. Tap Hear It to hear the word.',
+      'Tap the letter (or word) that fits.',
+      'Stuck? Tap Owl Peek and the right answer will glow.',
     ],
     victorySpeech: 'Hoo-hoo, splendid spelling! You earned a golden bookmark in our library!',
-    controlsHint: 'Tap the letter tiles in order to spell each word!',
+    controlsHint: 'Look at the picture, then tap the letter that fits!',
     usesPlayerAvatar: true,
     rewardRange: '4–14 Spud Tokens',
     color: '#6366F1',
@@ -486,13 +515,13 @@ export const MINI_GAMES: MiniGameDef[] = [
     title: 'Count the Taters',
     landmarkName: 'Sunny Spud School',
     hostId: 'tot',
-    introLine: 'Beep-boop! Welcome to Sunny Spud School! Come count Potato Bots, clocks, and number lines with me!',
+    introLine: 'Beep-boop! Welcome to Sunny Spud School! Let us count Potato Bots together!',
     howToPlaySteps: [
-      'Tap each Potato Bot to count them 1-2-3, or read the clock and number line!',
-      'Trace numbers on the purple sketch pad whenever it pops up.',
-      'Tap the big yellow number button that matches the right answer!',
+      'Tap each Potato Bot to count it: 1, 2, 3!',
+      'Tap the big yellow number that matches.',
+      'Later levels add bots and take bots away. Keep counting!',
     ],
-    victorySpeech: 'Beep-boop, math whiz!! You counted every single tater and nanobot!',
+    victorySpeech: 'Beep-boop, math whiz!! You counted every single tater!',
     controlsHint: 'Tap to count and pick the matching number!',
     usesPlayerAvatar: true,
     rewardRange: '4–14 Spud Tokens',
@@ -503,9 +532,9 @@ export const MINI_GAMES: MiniGameDef[] = [
 
 export const TOT_TIPS: string[] = [
   'Welcome to Robotater Town! Rootus. Potatus. Robotum!',
-  'Each Robotater has a special game talent—check their badges in the Avatar Picker!',
+  'Beat every game once with a pal to unlock the next pal in their family!',
   'Beat Level 5 in any 4 mini-games to unlock the Coloring Book Prize!',
-  'Challenge a friend in 2-Player mode on Tic-Tac-Toe or Bay Pirate Boat Race!',
+  'Play a friend on Tic-Tac-Toe or Bay Pirate Boat Race!',
   'Visit Great Tree Library for Spud Spelling and Sunny Spud School for Count the Taters!',
   'Click the little gear icon at the top to upload your own drawings!',
 ];

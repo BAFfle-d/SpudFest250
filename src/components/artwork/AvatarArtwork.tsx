@@ -1,4 +1,5 @@
 import React from 'react';
+import { getAvatarImageSrc } from '../../data/arcadeData';
 import type { AvatarId, CustomSpritesMap } from '../../types/arcade';
 
 interface AvatarArtworkProps {
@@ -16,7 +17,8 @@ export const AvatarArtwork: React.FC<AvatarArtworkProps> = ({
   className = 'w-20 h-20',
   holdingMagnifier = false,
 }) => {
-  const customSrc = customSprites?.[avatarId];
+  // Custom uploads first, then Barry's book-style art, then the drawn fallback below.
+  const customSrc = getAvatarImageSrc(avatarId, customSprites);
 
   if (customSrc) {
     return (
@@ -63,7 +65,8 @@ export const AvatarArtwork: React.FC<AvatarArtworkProps> = ({
 
 function renderAvatarSvgBody(avatarId: AvatarId): React.ReactNode {
   switch (avatarId) {
-    case 'potato_bipedal':
+    case 'potato_chef':
+    case 'potato_market':
       return (
         <g>
           {/* Antenna */}
@@ -99,7 +102,7 @@ function renderAvatarSvgBody(avatarId: AvatarId): React.ReactNode {
         </g>
       );
 
-    case 'potato_wheeled':
+    case 'potato_kid':
       return (
         <g>
           {/* Red/Yellow/Blue Propeller Beanie matching book style */}
@@ -134,7 +137,7 @@ function renderAvatarSvgBody(avatarId: AvatarId): React.ReactNode {
         </g>
       );
 
-    case 'potato_hover':
+    case 'potato_councillor':
       return (
         <g>
           {/* Propeller on top */}
@@ -227,7 +230,7 @@ function renderAvatarSvgBody(avatarId: AvatarId): React.ReactNode {
         </g>
       );
 
-    case 'critter_rabbit':
+    case 'critter_kangaroo':
       return (
         <g>
           {/* Tall Bunny Ears */}
@@ -298,7 +301,7 @@ function renderAvatarSvgBody(avatarId: AvatarId): React.ReactNode {
         </g>
       );
 
-    case 'classic_drone':
+    case 'classic_hover':
       return (
         <g>
           {/* Twin rotors */}
@@ -318,7 +321,7 @@ function renderAvatarSvgBody(avatarId: AvatarId): React.ReactNode {
         </g>
       );
 
-    case 'pirate_deckhand':
+    case 'pirate_crew':
       return (
         <g>
           {/* Pirate potato/critter sailor body (no humans!) - cute robot sailor */}
@@ -445,9 +448,9 @@ export function drawAvatarOnCanvas(
   };
 
   if (avatarId.startsWith('potato_')) {
-    const bodyFill = avatarId === 'potato_wheeled' ? '#F59E0B' : '#FACC15';
+    const bodyFill = avatarId === 'potato_kid' ? '#F59E0B' : '#FACC15';
     // Antenna or propeller
-    if (avatarId === 'potato_hover') {
+    if (avatarId === 'potato_councillor') {
       drawRoundRect(-22, -45, 44, 7, 4, '#22D3EE', 3.5);
     } else {
       ctx.beginPath();
@@ -456,7 +459,7 @@ export function drawAvatarOnCanvas(
       ctx.lineWidth = 4;
       ctx.strokeStyle = INK;
       ctx.stroke();
-      drawCircle(0, -45, 5, avatarId === 'potato_wheeled' ? '#22C55E' : '#EF4444', 3);
+      drawCircle(0, -45, 5, avatarId === 'potato_kid' ? '#22C55E' : '#EF4444', 3);
     }
     // Potato body
     ctx.beginPath();
@@ -479,10 +482,10 @@ export function drawAvatarOnCanvas(
     ctx.strokeStyle = '#22D3EE';
     ctx.stroke();
     // Wheels or feet
-    if (avatarId === 'potato_wheeled') {
+    if (avatarId === 'potato_kid') {
       drawCircle(-17, 36, 9, '#EF4444', 3.5);
       drawCircle(17, 36, 9, '#3B82F6', 3.5);
-    } else if (avatarId === 'potato_hover') {
+    } else if (avatarId === 'potato_councillor') {
       ctx.beginPath();
       ctx.moveTo(-10, 34);
       ctx.lineTo(0, 48);
@@ -503,7 +506,7 @@ export function drawAvatarOnCanvas(
         ? '#D97706'
         : '#FBCFE8';
     // Ears
-    if (avatarId === 'critter_rabbit') {
+    if (avatarId === 'critter_kangaroo') {
       drawRoundRect(-18, -48, 12, 28, 6, '#F9A8D4', 3.5);
       drawRoundRect(6, -48, 12, 28, 6, '#F9A8D4', 3.5);
     } else {
@@ -521,12 +524,12 @@ export function drawAvatarOnCanvas(
     ctx.fill();
   } else if (avatarId.startsWith('classic_')) {
     const metal =
-      avatarId === 'classic_drone'
+      avatarId === 'classic_hover'
         ? '#6366F1'
         : avatarId === 'classic_wheeled'
         ? '#06B6D4'
         : '#3B82F6';
-    if (avatarId === 'classic_drone') {
+    if (avatarId === 'classic_hover') {
       drawRoundRect(-36, -34, 24, 7, 4, '#FACC15', 3);
       drawRoundRect(12, -34, 24, 7, 4, '#FACC15', 3);
     }
