@@ -108,3 +108,21 @@
 .walk-in-right { animation: walkInRight 0.7s 0.15s cubic-bezier(0.16, 1, 0.3, 1) both; }
 .happy-hop { animation: happyHop 0.9s ease-in-out infinite; }
 .hint-glow { animation: softGlow 1s ease-in-out infinite; }
+
+/* Picture Puzzle: a wrong spot wiggles, a right piece pops into place */
+@keyframes puzzleWiggle {
+  0%, 100% { transform: translateX(0); }
+  20% { transform: translateX(-6px) rotate(-1deg); }
+  40% { transform: translateX(6px) rotate(1deg); }
+  60% { transform: translateX(-4px); }
+  80% { transform: translateX(4px); }
+}
+
+@keyframes puzzleSnap {
+  0% { transform: scale(1.18); box-shadow: 0 0 0 0 rgba(250, 204, 21, 0.95); }
+  60% { transform: scale(0.97); box-shadow: 0 0 0 10px rgba(250, 204, 21, 0.5); }
+  100% { transform: scale(1); box-shadow: 0 0 0 0 rgba(250, 204, 21, 0); }
+}
+
+.puzzle-wiggle { animation: puzzleWiggle 0.4s ease-in-out; }
+.puzzle-snap { animation: puzzleSnap 0.7s ease-out; z-index: 2; }

@@ -65,8 +65,11 @@ export const TicTacToeGame: React.FC<TicTacToeGameProps> = ({
   const finishRound = useCallback(
     (winner: 'player' | 'bot' | 'draw', line: number[] | null) => {
       setWinLine(line);
-      const base = isTwoPlayer ? 4 : winner === 'player' ? 5 : winner === 'draw' ? 4 : 3;
-      const earned = calculateLevelTokenReward(base, level, selectedAvatar, 'tic_tac_toe');
+      // Tokens only for a 1-player win or tie; 2-player matches are just for fun.
+      const earned =
+        !isTwoPlayer && isTicTacToePass(winner)
+          ? calculateLevelTokenReward(0, level, selectedAvatar, 'tic_tac_toe')
+          : 0;
       if (winner === 'player' || (isTwoPlayer && winner === 'bot')) {
         soundManager.playFanfare();
       } else {
@@ -95,7 +98,7 @@ export const TicTacToeGame: React.FC<TicTacToeGameProps> = ({
         tokensEarned: earned,
         passed: !isTwoPlayer && isTicTacToePass(winner),
       });
-      // 2-player matches give tokens but don't open new levels or pals.
+      // 2-player matches and losses don't pay tokens or open new levels.
       onComplete(earned, !isTwoPlayer && isTicTacToePass(winner));
     },
     [isTwoPlayer, level, selectedAvatar, onComplete]
